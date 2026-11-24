@@ -6,6 +6,7 @@
 
 import JSON5 from "json5";
 import type { JsonObject, JsonValue } from "@/app/types";
+import { isAmbiguousJsonPathKey } from "./jsonPathUtils";
 
 // 移除 UTF-8 BOM
 const stripBOM = (s: string) => (s && s.charCodeAt(0) === 0xfeff ? s.slice(1) : s);
@@ -134,8 +135,9 @@ export const collectJsonPaths = (input: string, { stringsOnly = false, includeCo
       for (const child of value) hasMatch = walk(child, `${path}[*]`) || hasMatch;
     } else {
       for (const [key, child] of Object.entries(value)) {
-        // jsonpath-plus cannot reliably round-trip quotes/brackets in literal keys.
-        if (/[\[\]'"\\]/.test(key)) continue;
+        // Bracket quotes do not make JSONPath operators literal. Exclude any
+        // segment that could change the selection, including its descendants.
+        if (isAmbiguousJsonPathKey(key)) continue;
         hasMatch = walk(child, `${path}['${key}']`) || hasMatch;
       }
     }

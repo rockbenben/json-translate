@@ -15,7 +15,7 @@
     "presetEmptyHint": "尚無術語表，點 + 新增",
     "presetNew": "新增術語表",
     "presetRename": "重新命名",
-    "presetDelete": "刪除",
+    "presetDelete": "刪除術語表",
     "presetDeleteConfirm": "確定刪除此術語表？",
     "presetNamePlaceholder": "術語表名稱（如：劇名 / 專案名）",
     "edit": "編輯詞條",
@@ -50,14 +50,27 @@
     "ignoredSourceLangCodes": "已忽略與源語言相同的目標語言代碼：{codes}",
     "partialExportFailed": "部分語言匯出失敗：{items}",
     "userGuide": "使用說明",
-    "apiKeyPrivacy": "只儲存在此瀏覽器，不會同步到伺服器。",
-    "dragAndDropText": "點擊或將檔案拖拽至此上傳",
+    "apiKeyPrivacy": "儲存在此瀏覽器，並隨請求送往所選服務。使用內建代理或自訂中繼時，中繼端也會收到金鑰和待翻譯文字。",
+    "dragAndDropText": "點選或拖入檔案",
+    "dropFilesHere": "將檔案拖到這裡",
+    "uploadFile": "上傳檔案",
     "supportedFormats": "支援的格式：",
+    "unsupportedFileFormat": "不支援的檔案格式：{files}（支援的格式：{formats}）",
     "configuration": "配置選項",
     "operation": "操作",
     "optional": "可選",
     "pleaseWait": "請稍等…",
-    "pasteUploadContent": "或在此輸入、貼上文字",
+    "batchProcessing": "正在處理第 {current}/{total} 個：{fileName}",
+    "batchResult": "批次處理完成，已輸出 {exported}/{total} 個檔案。",
+    "browserDownloadRequested": "已交由瀏覽器下載：{fileName}",
+    "emptyResult": "處理完成，結果為空。",
+    "loadExample": "填入範例",
+    "fileEncoding": "檔案編碼",
+    "resetDefaults": "恢復預設",
+    "selectPreset": "選擇預設",
+    "lineCount": "{count} 行",
+    "apiKey": "API 金鑰",
+    "pasteUploadContent": "輸入或貼上文字，也可拖入檔案",
     "example": "示例",
     "sourceLanguage": "源語言",
     "targetLanguage": "目標語言",
@@ -73,7 +86,7 @@
     "dismiss": "關閉",
     "translationAPI": "翻譯 API",
     "enter": "請輸入",
-    "getApiKey": "獲取 API Key",
+    "getApiKey": "獲取 API 金鑰",
     "charLabel": "字元",
     "lineLabel": "行",
     "advancedSettings": "進階設定",
@@ -119,7 +132,7 @@
     "sameLanguageTarget": "源語言與目標語言相同，已自動調整目標語言為",
     "sameLanguageSource": "源語言與目標語言相同，已自動調整源語言為",
     "enterApiKey": "請輸入 API 金鑰或切換至免費 API。",
-    "enterApiUrl": "請在「更多 Provider 設定」中配置介面位址。",
+    "enterApiUrl": "請在「翻譯服務設定」中配置介面位址。",
     "serviceUnavailable": "{service} 暫時連不上：請檢查網路與服務位址是否可用，稍後再試，或換一個翻譯服務。",
     "serviceUnavailableSwitched": "{service} 暫時連不上，已自動切換到 {fallback}。如需繼續使用原服務，請檢查後在設定中切回。",
     "noFileUploaded": "請先上傳需要處理的檔案。",
@@ -127,13 +140,15 @@
     "noSourceText": "請輸入或貼上文字內容。",
     "textExtracted": "已提取文字，",
     "sourceArea": "輸入區",
-    "resultArea": "結果區",
     "translationMode": "翻譯模式",
     "textProcessed": "處理完成",
     "updateCount": "已更新條目數",
     "startProcess": "開始處理",
-    "result": "處理結果",
+    "result": "結果",
     "exportSettingTooltip": "匯出設定到檔案",
+    "exportSettingsShare": "匯出可分享的設定",
+    "exportSettingsBackup": "備份設定（含憑證）",
+    "exportSettingsBackupWarning": "此檔案以明文包含 API 金鑰與連線設定。請保存在私密位置。",
     "importSettingTooltip": "從檔案匯入設定",
     "exportSettingSuccess": "設定已匯出",
     "exportSettingError": "匯出失敗，請重試",
@@ -184,7 +199,7 @@
     "apiStatusFailed": "連線失敗",
     "apiStatusTimeout": "連線逾時",
     "testConnection": "測試連線",
-    "moreProviderSettings": "更多 Provider 設定",
+    "translationServiceSettings": "翻譯服務設定",
     "fileExported": "已匯出檔案：{fileName}",
     "exportFailed": "匯出檔案失敗：{fileName}",
     "exportedToFolder": "已儲存到 {dir}：{fileName}",
@@ -221,14 +236,12 @@
     "errorHint429": "請求過於頻繁，請稍後重試",
     "errorHint456": "本期翻譯配額已用盡",
     "errorHint5xx": "伺服器錯誤，請稍後重試",
-    "errorHintRelay": "網路錯誤（可能是 CORS 限制），請在「更多 Provider 設定」中開啟「中轉 API」",
-    "errorHintRelay403": "介面回傳 403 禁止存取，請在「更多 Provider 設定」中開啟「中轉 API」",
+    "errorHintRelay": "網路錯誤（可能是 CORS 限制），請在「翻譯服務設定」中開啟「中轉 API」",
+    "errorHintRelay403": "介面回傳 403 禁止存取，請在「翻譯服務設定」中開啟「中轉 API」",
     "errorHintCors": "無法連線到該位址：請檢查位址是否正確，並確認服務已允許跨來源（CORS）。自建閘道與本機模型需要自行開啟，或改用你自己的中轉 API",
-    "errorHintGeminiKey": "無法連線 Gemini：請先檢查網路（部分網路環境無法直連 Google 服務）。若網路正常，則可能是 Google 自 2026-06-19 起拒絕「無限制 API Key」——請在 AI Studio 重新產生金鑰（預設已限制），或在 Google Cloud 主控台為舊金鑰新增 Gemini API 限制",
+    "errorHintGeminiKey": "無法連線 Gemini：請先檢查網路（部分網路環境無法直連 Google 服務）。若網路正常，則可能是 Google 自 2026-06-19 起拒絕「無限制 API 金鑰」——請在 AI Studio 重新產生金鑰（預設已限制），或在 Google Cloud 主控台為舊金鑰新增 Gemini API 限制",
     "rateLimitCooldown": "請求過於頻繁，已自動暫停片刻後重試",
     "faqHeading": "常見問題",
-    "homeIndexEyebrow": "工具索引",
-    "homeCategoryEyebrow": "{n} 個分類",
     "openNavigation": "打開導覽",
     "goHome": "返回首頁",
     "primaryNav": "主導覽",
@@ -240,7 +253,24 @@
     "selectLanguage": "選擇語言",
     "noMatchFound": "無匹配結果",
     "backToTop": "回到頂端",
-    "exportOptions": "匯出選項"
+    "exportOptions": "匯出選項",
+    "searchToolsPlaceholder": "搜尋工具或格式（如 SRT、Markdown、JSON）…",
+    "quickJump": "快速跳轉",
+    "recentTools": "最近使用",
+    "pinnedTools": "已收藏",
+    "pinTool": "收藏工具",
+    "unpinTool": "取消收藏",
+    "featuredTranslation": "AI 翻譯",
+    "trustOpenSource": "免費開源",
+    "trustLocalFirst": "純本地處理",
+    "trustMultiEngine": "30+ AI 引擎",
+    "footerTagline": "免費開源 · 資料處理在本地瀏覽器完成",
+    "commandPaletteHint": "↑↓ 選擇 · Enter 開啟 · Esc 關閉",
+    "progressProbing": "連線檢測中…",
+    "progressRateLimited": "限流冷卻中…",
+    "resumeTranslation": "繼續翻譯",
+    "retranslate": "重新翻譯",
+    "batchFilesExported": "已匯出 {count} 個檔案"
   },
   "JSON": {
     "selectiveStructureHint": "目前結構不適用此模式；它要求「條目名稱 → 物件 → 文字欄位」。一般語言檔請用「{allMode}」；陣列或深層巢狀內容請用「{fieldMode}」或「{nodeMode}」。",
@@ -261,7 +291,15 @@
     "notAnArray": "這個工具需要 JSON 陣列，頂層不是陣列。",
     "invalidPathKey": "路徑或鍵名無效",
     "nonStringMatch": "匹配到的節點均非字串，未做修改",
+    "zipExportPending": "ZIP 匯出失敗，譯文已保留。",
+    "retryZipExport": "重試 ZIP 匯出",
+    "placeholderSyntax": "預留位置語法",
+    "placeholderOff": "關閉",
+    "placeholderChanged": "譯文改動或遺失了預留位置",
+    "invalidIcuSource": "原文的 ICU 複數或選擇語法無效，已保留原文。",
+    "unsafeJsonNumber": "此 JSON 數字在匯出時會失真",
     "bigIntPrecision": "偵測到超過安全範圍的長整數，輸出可能遺失精度",
+    "roundedJsonNumber": "偵測到高精度小數，匯出時數值可能會被四捨五入",
     "invalidOutputKey": "目標欄位無效（目標欄位必須已存在）",
     "invalidInputKey": "原欄位無效",
     "inputKey": "原欄位",
@@ -270,6 +308,9 @@
     "outputKeyExample": "例如：ar.prompt",
     "deleteMapping": "刪除映射",
     "addMapping": "加入映射",
+    "mappingMissingTargets": "有 {count} 項缺少目標欄位，已略過。",
+    "mappingTargetType": "對應目標須為字串或 null",
+    "mappingTargetConflict": "多個來源指向同一個目標欄位",
     "inputOutputKeyMissing": "原欄位和目標欄位不能為空",
     "fieldNameMissing": "來源資料與目標資料的比對欄位名稱、更新欄位名稱都不能為空。",
     "keyToTranslate": "待翻譯欄位",
@@ -295,7 +336,6 @@
     "resetCache": "清除快取",
     "resetCacheSuccess": "翻譯快取已清除",
     "resetCacheFail": "清除翻譯快取失敗",
-    "resetConfig": "恢復預設",
     "testConfig": "測試 API",
     "testConfigTooltip": "驗證目前 API 配置是否可用",
     "testConfigSuccess": "API 配置正常",
@@ -331,7 +371,7 @@
     "delayTime": "延遲時間",
     "delayTimeExtra": "兩次請求之間的等待時間。頻繁被限流時調大它降速",
     "useRelay": "中轉 API",
-    "useRelayTooltip": "如遇到 CORS 或 403 錯誤，請開啟中轉 API。開啟後請求先經中轉再到服務商 —— 它只轉發不留存。",
+    "useRelayTooltip": "啟用後，翻譯請求會先傳往中繼端，再送往服務商。",
     "useRelayCustomUrl": "已填自訂介面位址：公共中轉只轉發它已宣告的位址，因此該位址不會送往公共中轉，請求直連過去。若要經中轉，請打開開關並在下方填寫自建中轉位址。",
     "useRelayLocalOnly": "本地或內網位址只有本機能存取，中轉無法到達 —— 開關對目前位址無效，請求始終直連。",
     "relayBase": "中轉位址",
@@ -340,7 +380,6 @@
     "reasoningEffort": "推理強度",
     "reasoningEffortExtra": "Off 關閉思考（預設）；開啟後通常更準確，但更慢、更耗 token。自訂模型還有 Auto = 跟隨模型自帶預設，僅當 Off 導致介面報錯時改用。",
     "reasoningEffortNoOff": "此服務不支援關閉思考——Min 送出它的最低檔，仍會推理、仍會計費。調高通常更準確，但更慢、更耗 token。自訂模型還有 Auto = 跟隨模型自帶預設。",
-    "presetSelect": "選擇預設",
     "presetSave": "另存為新預設",
     "presetDelete": "刪除目前預設",
     "presetNamePlaceholder": "預設名稱（如：影視字幕 / 技術文件）",
@@ -359,13 +398,16 @@
     "selectService": "選擇翻譯服務",
     "configuredServices": "已配置",
     "showCodingPlans": "顯示訂閱套餐節點",
-    "showCodingPlansHelp": "這些是訂閱套餐專屬端點（火山方舟 Coding Plan、阿里百煉 Token Plan）。官方文件指出：僅限在 AI 程式設計工具中互動式使用，在允許範圍之外使用對應的 Base URL 和 API Key 可能被識別為濫用，導致訂閱停用，或帳號 / API Key 被封鎖。請確認瞭解風險後再開啟。",
+    "showCodingPlansHelp": "這些是訂閱套餐專屬端點（火山方舟 Coding Plan、阿里百煉 Token Plan）。官方文件指出：僅限在 AI 程式設計工具中互動式使用，在允許範圍之外使用對應的 Base URL 和 API 金鑰可能被識別為濫用，導致訂閱停用，或帳號 / API 金鑰被封鎖。請確認瞭解風險後再開啟。",
     "globalPrompts": "LLM 提示詞（全域）",
     "globalPromptsExtra": "所有 LLM 服務共用這組提示詞，切換服務不會重置",
     "credentialsGroup": "憑證",
-    "modelGroup": "模型",
     "callParamsGroup": "呼叫參數",
-    "temperature": "取樣溫度"
+    "temperature": "取樣溫度",
+    "serviceConfigTab": "服務設定",
+    "searchProviders": "搜尋服務商…",
+    "filterAll": "全部",
+    "noMatchingProviders": "找不到符合的服務商"
   },
   "tools": {
     "subtitleTranslator": {
@@ -379,12 +421,8 @@
       "metaDescription": "JSON i18n 翻譯工具，DeepSeek/Claude/GPT 等 30+ 引擎，五種模式：全域、JSONPath、選定欄位、逐項目、合併模式。",
       "faq": [
         {
-          "q": "這個 JSON 翻譯工具支援哪些翻譯引擎和檔案大小？",
-          "a": "瀏覽器端執行的 JSON 國際化翻譯工具，原文不經伺服器、API Key 僅存本地 localStorage。支援 30+ 引擎：Google 免費版（零設定）、DeepSeek、Claude、GPT、Gemini、DeepL、Azure、Qwen-MT，以及任何 OpenAI 相容端點（Ollama / LM Studio / vLLM 自部署）。提供全域、指定節點（JSONPath）、只翻譯選中的欄位、逐項目翻譯、i18n 多語言聚合 5 種模式；IndexedDB 快取做增量翻譯，只重譯變動的 Key，長 JSON 不重複消耗 token。"
-        },
-        {
-          "q": "翻譯 JSON 用機器翻譯還是 AI 翻譯？怎麼選最合適？",
-          "a": "按 JSON 值長度選：短選機器翻譯、長選 AI 大模型。短 UI 文案（按鈕、選單項目、錯誤提示）用機器翻譯夠用——Google 免費版零成本（限單條 5000 字元），DeepL 和 Azure Translate 適合歐洲語言。長文字（產品描述、教學）建議 AI 大模型：DeepSeek 性價比首選，備選 GPT-5.4 Mini；Claude Sonnet 術語一致性最穩，可在「系統提示詞」加術語保留表保護品牌名、SKU、API 術語。引擎設定可與 [字幕翻譯](../subtitle-translator)、[Markdown 翻譯](../md-translator) 共享。"
+          "q": "JSON 翻譯後會保留鍵名和巢狀結構嗎？",
+          "a": "不會。工具只翻譯值內容，鍵名、巢狀層級、陣列結構全部原樣保留，翻譯後的 JSON 可直接用於 React、Vue 等前端 i18n 項目。"
         },
         {
           "q": "支援 next-intl、i18next、vue-i18n、react-intl 這些 i18n 框架的 JSON 格式嗎？",
@@ -399,16 +437,16 @@
           "a": "「指定節點」模式接受標準 JSONPath 表達式：`$.products[*].name` 翻譯所有商品的 name 欄位，`$..title` 遞迴翻譯所有 title 欄位，多個路徑用英文逗號分隔。配合「只翻譯選中的欄位」的進階對應模式，還可以把翻譯結果寫入新欄位（如 `name` → `name_zh`）而保留原文。注意：鍵名含點（.）會被誤認為巢狀路徑，建議避免。"
         },
         {
-          "q": "JSON 翻譯後鍵名和巢狀結構會亂嗎？",
-          "a": "不會。工具只翻譯值內容，鍵名、巢狀層級、陣列結構全部原樣保留，翻譯後的 JSON 可直接用於 React、Vue 等前端 i18n 項目。"
+          "q": "這個 JSON 翻譯工具支援哪些翻譯引擎和檔案大小？",
+          "a": "在瀏覽器中執行的 JSON 國際化翻譯工具。支援 30+ 引擎：Google 免費版（零設定）、DeepSeek、Claude、GPT、Gemini、DeepL、Azure、Qwen-MT，以及任何 OpenAI 相容端點（Ollama / LM Studio / vLLM 自部署）。提供全域、指定節點（JSONPath）、只翻譯選中的欄位、逐項目翻譯、i18n 多語言聚合 5 種模式；IndexedDB 快取做增量翻譯，只重譯變動的 Key，長 JSON 不重複消耗 token。"
         },
         {
           "q": "翻譯的不是 i18n JSON，是 Markdown 或字幕檔案怎麼辦？",
-          "a": "Markdown 檔案（.md、.mdx）請用 [Markdown 翻譯](../md-translator)，會保留程式碼區塊、LaTeX 公式和 Front Matter 元資料；字幕檔案（SRT/ASS/VTT/SBV/LRC）請用 [字幕翻譯](../subtitle-translator)，保留時間軸和 ASS 樣式標籤。"
+          "a": "Markdown 檔案（.md、.markdown）請用 [Markdown 翻譯](../md-translator)，會保留程式碼區塊、LaTeX 公式和 Front Matter 元資料；字幕檔案（SRT/ASS/VTT/SBV/LRC）請用 [字幕翻譯](../subtitle-translator)，保留時間軸和 ASS 樣式標籤。"
         },
         {
-          "q": "JSON 內容會上傳到伺服器嗎？大檔案會不會洩漏隱私？",
-          "a": "完全前端處理：JSON 讀取、解析、翻譯請求都在瀏覽器內完成，原文不經過我們的伺服器儲存。LLM 引擎的請求直接從你的瀏覽器發往你設定的 API 端點（OpenAI、DeepSeek 等），API Key 僅儲存在本機 localStorage。翻譯快取使用瀏覽器 IndexedDB，支援構建間的增量更新——只有改動過的 Key 會重新呼叫 API，節省成本。"
+          "q": "翻譯 JSON 時，我的資料會傳到哪裡？",
+          "a": "JSON 檔案在瀏覽器內讀取和解析，譯文快取存於瀏覽器的 IndexedDB。直連時，待譯文字會傳送至翻譯服務端點。DeepL 和 NVIDIA 預設透過代理發出請求。靜態網站使用 EdgeOne，啟用同站 API 的部署則使用同站 API。DeepLX 預設使用第三方代理。支援中轉的 LLM 服務可依設定使用內建或自訂中轉。服務所需的 API 金鑰會隨請求傳送，使用代理或中轉時也會經過該路徑。"
         }
       ],
       "features": [
@@ -442,7 +480,7 @@
     },
     "dataBatch": {
       "title": "資料批處理",
-      "description": "Excel 表格批次去重、欄位提取、文字合併，多規則按序執行"
+      "description": "貼上表格資料，依前兩欄去除重複資料並擷取第三欄。第二欄為 Approved 時，第三欄也納入比對。"
     },
     "textJoiner": {
       "title": "文字拼接",
@@ -482,7 +520,7 @@
     },
     "dataParserImgPrompt": {
       "title": "IMGPrompt 資料產生",
-      "description": "批次產生 IMGPrompt JSON 資料"
+      "description": "批次產生與預覽 IMGPrompt JSON 詞庫"
     },
     "textDiff": {
       "title": "文字比對",
@@ -512,7 +550,7 @@
     "title": "ToolsByAI | 免費開源的 AI 翻譯與資料處理工具集",
     "description": "ToolsByAI 集合 20 款免費工具：字幕、Markdown、JSON i18n 翻譯，文字/JSON 批次處理。30+ AI 引擎，全前端處理。",
     "homeTitle": "ToolsByAI 工具集",
-    "homeDescription": "20 款實用工具，涵蓋多語言翻譯、文字處理、JSON 編輯和資料轉換，助力開發者和創作者提升效率。",
+    "homeDescription": "批次處理文字與檔案，省下逐行修改、反覆複製貼上的時間。",
     "ogTitle": "ToolsByAI | 免費開源的 AI 翻譯與資料處理工具集",
     "ogDescription": "ToolsByAI 集合 20 款免費工具：字幕、Markdown、JSON i18n 翻譯，文字/JSON 批次處理。30+ AI 引擎，全前端處理。"
   },
@@ -677,7 +715,6 @@
   },
   "NotFound": {
     "title": "頁面未找到",
-    "description": "你訪問的頁面不存在或已移動。",
-    "goHome": "返回首頁"
+    "description": "你訪問的頁面不存在或已移動。"
   }
 }

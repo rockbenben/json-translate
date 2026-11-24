@@ -15,7 +15,7 @@
     "presetEmptyHint": "用語集がありません — + をクリックして作成",
     "presetNew": "新しい用語集",
     "presetRename": "名前を変更",
-    "presetDelete": "削除",
+    "presetDelete": "用語集を削除",
     "presetDeleteConfirm": "この用語集を削除しますか？",
     "presetNamePlaceholder": "用語集の名前（例：作品名）",
     "edit": "用語を編集",
@@ -50,14 +50,27 @@
     "ignoredSourceLangCodes": "源言語と同じ翻訳先言語コードは無視しました：{codes}",
     "partialExportFailed": "一部の言語のエクスポートに失敗しました：{items}",
     "userGuide": "利用ガイド",
-    "apiKeyPrivacy": "このブラウザにのみ保存され、サーバーには同期されません。",
+    "apiKeyPrivacy": "このブラウザーに保存され、選択したサービスへのリクエストで送信されます。組み込みまたは独自の中継を使うと、中継先にもキーと翻訳対象のテキストが送られます。",
     "dragAndDropText": "クリックまたはファイルをここにドラッグしてアップロード",
+    "dropFilesHere": "ファイルをここにドロップ",
+    "uploadFile": "アップロード",
     "supportedFormats": "対応フォーマット：",
+    "unsupportedFileFormat": "未対応のファイル形式です：{files}（対応フォーマット：{formats}）",
     "configuration": "設定",
     "operation": "操作",
     "optional": "任意",
     "pleaseWait": "お待ちください…",
-    "pasteUploadContent": "またはここにテキストを入力・貼り付け",
+    "batchProcessing": "処理中 {current}/{total}: {fileName}",
+    "batchResult": "一括処理が完了しました。{total} 件中 {exported} 件を出力しました。",
+    "browserDownloadRequested": "ブラウザーにダウンロードを依頼しました：{fileName}",
+    "emptyResult": "処理が完了しました。結果は空です。",
+    "loadExample": "例を読み込む",
+    "fileEncoding": "ファイルエンコーディング",
+    "resetDefaults": "デフォルトに戻す",
+    "selectPreset": "プリセットを選択",
+    "lineCount": "{count} 行",
+    "apiKey": "API キー",
+    "pasteUploadContent": "テキストを入力・貼り付け、またはファイルをここにドラッグ＆ドロップ",
     "example": "例",
     "sourceLanguage": "翻訳元言語",
     "targetLanguage": "翻訳先言語",
@@ -113,7 +126,7 @@
     "sameLanguageTarget": "翻訳元と翻訳先が同じ言語です。自動的に翻訳先を調整しました：",
     "sameLanguageSource": "翻訳元と翻訳先が同じ言語です。自動的に翻訳元を調整しました：",
     "enterApiKey": "APIキーを入力するか、無料APIに切り替えてください。",
-    "enterApiUrl": "「その他のプロバイダー設定」でAPIエンドポイントを設定してください。",
+    "enterApiUrl": "「翻訳サービスの設定」でAPIエンドポイントを設定してください。",
     "serviceUnavailable": "{service} に一時的に接続できません。ネットワークとサービスのアドレスを確認し、しばらくしてから再試行するか、別の翻訳サービスをご利用ください。",
     "serviceUnavailableSwitched": "{service} に一時的に接続できないため、{fallback} に自動で切り替えました。元のサービスを使い続ける場合は、確認後に設定で戻してください。",
     "noFileUploaded": "処理するファイルをアップロードしてください。",
@@ -121,13 +134,15 @@
     "noSourceText": "テキストを入力または貼り付けてください。",
     "textExtracted": "テキスト抽出完了、",
     "sourceArea": "入力エリア",
-    "resultArea": "結果エリア",
     "translationMode": "翻訳モード",
     "textProcessed": "処理完了",
     "updateCount": "更新された項目数",
     "startProcess": "処理開始",
-    "result": "処理結果",
+    "result": "結果",
     "exportSettingTooltip": "設定をファイルにエクスポート",
+    "exportSettingsShare": "共有用の設定をエクスポート",
+    "exportSettingsBackup": "認証情報を含むバックアップ",
+    "exportSettingsBackupWarning": "このファイルには API キーと接続設定が平文で含まれます。安全な場所に保管してください。",
     "importSettingTooltip": "ファイルから設定をインポート",
     "exportSettingSuccess": "設定をエクスポートしました",
     "exportSettingError": "エクスポートに失敗しました。再試行してください",
@@ -178,7 +193,7 @@
     "apiStatusFailed": "接続失敗",
     "apiStatusTimeout": "接続がタイムアウトしました",
     "testConnection": "接続テスト",
-    "moreProviderSettings": "その他のプロバイダー設定",
+    "translationServiceSettings": "翻訳サービスの設定",
     "format": "フォーマット",
     "formatTooltip": "フォーマット：空行および先頭・末尾の空白を除去",
     "resultToSource": "結果 ➔ 原文",
@@ -221,14 +236,12 @@
     "errorHint429": "リクエストが多すぎます。しばらくしてから再試行してください",
     "errorHint456": "今期の翻訳クォータを使い切りました",
     "errorHint5xx": "サーバーエラーです。しばらくしてから再試行してください",
-    "errorHintRelay": "ネットワークエラー（CORS 制限の可能性があります）。「その他のプロバイダー設定」で「API 中継」を有効にしてください",
-    "errorHintRelay403": "API が 403 Forbidden を返しました。「その他のプロバイダー設定」で「API 中継」を有効にしてください",
+    "errorHintRelay": "ネットワークエラー（CORS 制限の可能性があります）。「翻訳サービスの設定」で「API 中継」を有効にしてください",
+    "errorHintRelay403": "API が 403 Forbidden を返しました。「翻訳サービスの設定」で「API 中継」を有効にしてください",
     "errorHintCors": "このアドレスに接続できません。アドレスが正しいか、サービス側でクロスオリジン（CORS）が許可されているかを確認してください。自前のゲートウェイやローカルモデルでは自分で有効にする必要があります。または自分の API 中継をご利用ください",
     "errorHintGeminiKey": "Gemini に接続できません。まずネットワークを確認してください（一部のネットワークでは Google サービスに直接接続できません）。ネットワークに問題がなければ、2026年6月19日以降 Google は無制限の API キーを拒否しています。AI Studio でキーを再生成する（デフォルトで制限付き）か、Google Cloud コンソールで既存キーに Gemini API 制限を追加してください",
     "rateLimitCooldown": "レート制限に達したため少し待機し、自動的に再試行します",
     "faqHeading": "よくある質問",
-    "homeIndexEyebrow": "索引",
-    "homeCategoryEyebrow": "分類 {n} 件",
     "openNavigation": "ナビゲーションを開く",
     "goHome": "ホームへ戻る",
     "primaryNav": "メインナビゲーション",
@@ -240,7 +253,24 @@
     "selectLanguage": "言語を選択",
     "noMatchFound": "該当なし",
     "backToTop": "トップへ戻る",
-    "exportOptions": "エクスポートオプション"
+    "exportOptions": "エクスポートオプション",
+    "searchToolsPlaceholder": "ツールや形式を検索（SRT、Markdown、JSON など）…",
+    "quickJump": "クイック移動",
+    "recentTools": "最近使用",
+    "pinnedTools": "ピン留め",
+    "pinTool": "ピン留めする",
+    "unpinTool": "ピン留めを解除",
+    "featuredTranslation": "AI 翻訳",
+    "trustOpenSource": "無料・オープンソース",
+    "trustLocalFirst": "ローカルブラウザ処理",
+    "trustMultiEngine": "30+ AI エンジン",
+    "footerTagline": "無料・オープンソース · 処理はお使いのブラウザ内で完結",
+    "commandPaletteHint": "↑↓ 選択 · Enter 開く · Esc 閉じる",
+    "progressProbing": "接続を確認中…",
+    "progressRateLimited": "レート制限のため待機中…",
+    "resumeTranslation": "翻訳を再開",
+    "retranslate": "もう一度翻訳",
+    "batchFilesExported": "{count} 件のファイルを出力しました"
   },
   "JSON": {
     "selectiveStructureHint": "この構造はこのモードでは扱えません。「項目名 → オブジェクト → テキストフィールド」が必要です。フラットな言語ファイルには「{allMode}」、配列や深い入れ子には「{fieldMode}」または「{nodeMode}」を使用してください。",
@@ -261,7 +291,15 @@
     "notAnArray": "このツールは JSON 配列が必要です。トップレベルが配列ではありません。",
     "invalidPathKey": "パスまたはキー名が無効です",
     "nonStringMatch": "一致したノードは文字列ではないため、変更されませんでした",
+    "zipExportPending": "ZIP のエクスポートに失敗しました。翻訳は保持されています。",
+    "retryZipExport": "ZIP のエクスポートを再試行",
+    "placeholderSyntax": "プレースホルダー構文",
+    "placeholderOff": "オフ",
+    "placeholderChanged": "翻訳でプレースホルダーが変更または削除されました",
+    "invalidIcuSource": "原文の ICU 複数形または選択の構文が無効です。原文を保持しました。",
+    "unsafeJsonNumber": "この JSON 数値は書き出すと値が変わります",
     "bigIntPrecision": "安全な範囲を超える整数が検出されました。出力で精度が失われる可能性があります",
+    "roundedJsonNumber": "高精度の小数が検出されました。書き出し時に値が丸められる可能性があります",
     "invalidOutputKey": "対象フィールドが無効です（対象フィールドが既に存在する必要があります）",
     "invalidInputKey": "元のフィールドが無効です",
     "inputKey": "元のフィールド",
@@ -270,6 +308,9 @@
     "outputKeyExample": "例：ar.prompt",
     "deleteMapping": "マッピングを削除",
     "addMapping": "マッピングを追加",
+    "mappingMissingTargets": "対象フィールドがないため、{count} 件をスキップしました。",
+    "mappingTargetType": "マッピング先は文字列または null にしてください",
+    "mappingTargetConflict": "複数の入力が同じフィールドに割り当てられています",
     "inputOutputKeyMissing": "元のフィールドと対象フィールドは必須です",
     "fieldNameMissing": "照合フィールド名と更新フィールド名は空にできません。",
     "keyToTranslate": "翻訳対象フィールド",
@@ -295,7 +336,6 @@
     "resetCache": "キャッシュをクリア",
     "resetCacheSuccess": "翻訳キャッシュをクリアしました",
     "resetCacheFail": "翻訳キャッシュのクリアに失敗しました",
-    "resetConfig": "デフォルトに戻す",
     "testConfig": "APIテスト",
     "testConfigTooltip": "現在のAPI設定が有効か検証",
     "testConfigSuccess": "API設定は正常です",
@@ -331,7 +371,7 @@
     "delayTime": "遅延時間",
     "delayTimeExtra": "リクエストとリクエストの間の待機時間。レート制限に頻繁にかかる場合は大きくして速度を落とします",
     "useRelay": "API 中継",
-    "useRelayTooltip": "CORS や 403 エラーが出る場合は API 中継を有効にしてください。有効時はリクエストが中継を経由してプロバイダーへ届きます。転送のみで保存はしません。",
+    "useRelayTooltip": "オンにすると、翻訳リクエストはサービス提供元に届く前に中継サーバーを経由します。",
     "useRelayCustomUrl": "カスタムエンドポイント使用中：公開リレーは宣言済みのアドレスのみ転送するため、このアドレスが公開リレーに送られることはなく、直接接続されます。リレー経由にするには、オンにして下の欄に自前のリレーアドレスを入力してください。",
     "useRelayLocalOnly": "ローカルまたはプライベートネットワークのアドレスには、このマシンからのみアクセスできます。中転では到達できないため、このエンドポイントではスイッチは無効です。",
     "relayBase": "中継アドレス",
@@ -340,7 +380,6 @@
     "reasoningEffort": "推論強度",
     "reasoningEffortExtra": "Off で思考モードを無効化（既定）。有効にすると通常は精度が向上しますが、応答が遅くなりトークン消費が増えます。カスタムモデルには Auto もあり、モデル本来の既定に従います（Off で API エラーになる場合のみ使用）。",
     "reasoningEffortNoOff": "このサービスは思考のオフに対応していません。Min は最低レベルを送信するため、推論は行われ課金も発生します。上げるほど精度は上がりますが、遅く高コストになります。カスタムモデルには Auto（モデル既定に従う）もあります。",
-    "presetSelect": "プリセットを選択",
     "presetSave": "新しいプリセットとして保存",
     "presetDelete": "現在のプリセットを削除",
     "presetNamePlaceholder": "プリセット名（例：映像字幕 / 技術文書）",
@@ -363,9 +402,12 @@
     "globalPrompts": "LLM プロンプト（グローバル）",
     "globalPromptsExtra": "すべての LLM サービスでこのプロンプトを共有します。サービスを切り替えてもリセットされません",
     "credentialsGroup": "認証情報",
-    "modelGroup": "モデル",
     "callParamsGroup": "呼び出しパラメータ",
-    "temperature": "サンプリング温度"
+    "temperature": "サンプリング温度",
+    "serviceConfigTab": "サービス設定",
+    "searchProviders": "プロバイダーを検索…",
+    "filterAll": "すべて",
+    "noMatchingProviders": "一致するプロバイダーがありません"
   },
   "tools": {
     "subtitleTranslator": {
@@ -379,12 +421,8 @@
       "metaDescription": "JSON i18n 翻訳、DeepSeek/Claude/GPT など 30+ エンジン、全体・JSONPath・選択フィールド・項目ごと・統合の 5 モード。",
       "faq": [
         {
-          "q": "JSON 翻訳ツールは、どの翻訳エンジンとファイルサイズに対応していますか？",
-          "a": "ブラウザ内で動作する JSON 国際化翻訳ツール。原文はサーバーに送信されず、API キーはローカル localStorage のみに保存。30+ のエンジンに対応：Google 無料版（設定不要）、DeepSeek、Claude、GPT、Gemini、DeepL、Azure、Qwen-MT、および任意の OpenAI 互換エンドポイント（Ollama / LM Studio / vLLM 自前デプロイ）。全体、ノード指定（JSONPath）、選択したフィールドのみ翻訳、項目ごとの翻訳、i18n多言語集約の 5 つのモードを提供。IndexedDB キャッシュによる増量翻訳に対応し、変更されたキーのみ再翻訳するため、トークン消費を抑えられます。"
-        },
-        {
-          "q": "JSON 翻訳には機械翻訳と AI 翻訳のどちらを使う？選び方は？",
-          "a": "JSON 値の長さで選ぶ：短ければ MT、長ければ AI 大規模言語モデル。短い UI 文言（ボタン、メニュー項目、エラーメッセージ）は機械翻訳で十分——Google 無料版はゼロコスト（1 リクエスト 5000 文字制限）、DeepL と Azure Translate は欧州言語向け。長文（製品説明、チュートリアル）には AI 大規模言語モデル：DeepSeek がコストパフォーマンス最優先、代替に GPT-5.4 Mini；Claude Sonnet は用語一貫性が最も安定し、「システムプロンプト」に用語保持リストを追加すればブランド名・SKU・API 用語を保護できます。"
+          "q": "翻訳後に JSON のキー名やネスト構造は壊れますか？",
+          "a": "壊れません。ツールは値のみを翻訳し、キー名・ネスト階層・配列構造はすべて保持されます。翻訳後のファイルは React や Vue などの i18n フレームワークでそのまま使用できます。"
         },
         {
           "q": "next-intl、i18next、vue-i18n、react-intl などの i18n フレームワークの JSON 形式に対応していますか？",
@@ -399,16 +437,16 @@
           "a": "「ノード指定」モードは標準の JSONPath 式を受け付けます：`$.products[*].name` で全商品の name フィールドを翻訳、`$..title` で再帰的にすべての title フィールドを翻訳。複数のパスはカンマ区切りです。「選択したフィールドのみ翻訳」の高度なマッピングモードと組み合わせれば、翻訳結果を新しいフィールド（例：`name` → `name_ja`）に書き込みつつ原文を保持することも可能です。注意：キー名にドット（.）が含まれるとネストパスと誤認されるため、避けることをおすすめします。"
         },
         {
-          "q": "翻訳後に JSON のキー名やネスト構造は壊れますか？",
-          "a": "壊れません。ツールは値のみを翻訳し、キー名・ネスト階層・配列構造はすべて保持されます。翻訳後のファイルは React や Vue などの i18n フレームワークでそのまま使用できます。"
+          "q": "JSON 翻訳ツールは、どの翻訳エンジンとファイルサイズに対応していますか？",
+          "a": "ブラウザ内で動作する JSON 国際化翻訳ツール。30+ のエンジンに対応：Google 無料版（設定不要）、DeepSeek、Claude、GPT、Gemini、DeepL、Azure、Qwen-MT、および任意の OpenAI 互換エンドポイント（Ollama / LM Studio / vLLM 自前デプロイ）。全体、ノード指定（JSONPath）、選択したフィールドのみ翻訳、項目ごとの翻訳、i18n多言語集約の 5 つのモードを提供。IndexedDB キャッシュによる増量翻訳に対応し、変更されたキーのみ再翻訳するため、トークン消費を抑えられます。"
         },
         {
           "q": "翻訳対象が i18n JSON ではなく Markdown や字幕ファイルの場合は？",
-          "a": "Markdown ドキュメント（.md、.mdx）は [Markdown 翻訳](../md-translator) をご利用ください、コードブロック、LaTeX 数式、Front Matter メタデータを保持します。字幕ファイル（SRT/ASS/VTT/SBV/LRC）は [字幕翻訳](../subtitle-translator) をご利用ください、タイムコードと ASS スタイルタグを保持します。3 つの翻訳ツールは同じエンジン設定と翻訳キャッシュを共有しているため、ツール間の切り替え時に再設定は不要です。"
+          "a": "Markdown ドキュメント（.md、.markdown）は [Markdown 翻訳](../md-translator) をご利用ください、コードブロック、LaTeX 数式、Front Matter メタデータを保持します。字幕ファイル（SRT/ASS/VTT/SBV/LRC）は [字幕翻訳](../subtitle-translator) をご利用ください、タイムコードと ASS スタイルタグを保持します。3 つの翻訳ツールは同じエンジン設定と翻訳キャッシュを共有しているため、ツール間の切り替え時に再設定は不要です。"
         },
         {
-          "q": "JSON の内容はサーバーにアップロードされますか？大きなファイルでもプライバシーは安全ですか？",
-          "a": "完全にクライアントサイドで処理：JSON の読み込み、解析、翻訳リクエストはすべてブラウザ内で完結し、原文は当社のサーバーを経由しません。LLM エンジンのリクエストはあなたのブラウザから直接、設定した API エンドポイント（OpenAI、DeepSeek など）に送られ、API Key はローカルの localStorage にのみ保存されます。翻訳キャッシュはブラウザの IndexedDB を使用し、ビルド間の増分更新に対応——変更されたキーのみが API を再呼び出しするため、コストを節約できます。"
+          "q": "JSON の翻訳時にデータはどこへ送信されますか？",
+          "a": "JSON ファイルの読み込みと解析はブラウザ内で行い、翻訳結果は IndexedDB にキャッシュします。直接接続では、翻訳対象のテキストをサービスの API エンドポイントへ送信します。静的サイトでは DeepL と NVIDIA は既定で EdgeOne プロキシを経由します。同一サイトの API が有効な環境ではその API を使います。DeepLX は既定でサードパーティーのプロキシを使います。対応する LLM サービスは設定に応じて内蔵またはカスタムの中継を利用できます。必要な API キーはリクエストとともに送信され、プロキシや中継を使う場合はそこを経由します。"
         }
       ],
       "features": [
@@ -442,7 +480,7 @@
     },
     "dataBatch": {
       "title": "データ一括処理",
-      "description": "Excel 表データの一括重複削除・列抽出・テキスト結合、複数ルールを順次実行"
+      "description": "表のデータを貼り付けると、最初の2列を基準に重複を除き、3列目を抽出します。2列目が Approved の場合は、3列目も重複判定に使います。"
     },
     "textJoiner": {
       "title": "テキスト結合ツール",
@@ -482,7 +520,7 @@
     },
     "dataParserImgPrompt": {
       "title": "IMGPromptデータ生成",
-      "description": "IMGPrompt JSONデータを一括生成"
+      "description": "IMGPrompt JSON 語彙データの一括生成とプレビュー"
     },
     "textDiff": {
       "title": "テキスト差分",
@@ -512,7 +550,7 @@
     "title": "ToolsByAI | 無料で使えるAI翻訳＆データ処理ツール集",
     "description": "ToolsByAI、20 個の無料ツール：字幕・Markdown・JSON i18n 翻訳、テキストや JSON 一括処理。30+ AI エンジン。",
     "homeTitle": "ToolsByAI ツールセット",
-    "homeDescription": "20 ツール。多言語翻訳、テキスト処理、JSONデータ変換など、開発者とクリエイターの効率向上を支援。",
+    "homeDescription": "テキストやファイルをまとめて処理し、1行ずつ編集したり何度もコピーして貼り付けたりする手間を省けます。",
     "ogTitle": "ToolsByAI | 無料で使えるAI翻訳＆データ処理ツール集",
     "ogDescription": "ToolsByAI、20 個の無料ツール：字幕・Markdown・JSON i18n 翻訳、テキストや JSON 一括処理。30+ AI エンジン。"
   },
@@ -677,7 +715,6 @@
   },
   "NotFound": {
     "title": "ページが見つかりません",
-    "description": "アクセスしたページは存在しないか移動されました。",
-    "goHome": "ホームへ戻る"
+    "description": "アクセスしたページは存在しないか移動されました。"
   }
 }

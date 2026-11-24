@@ -2,7 +2,8 @@
 
 import { App } from "antd";
 import { useTranslations } from "next-intl";
-import { preprocessJson, hasPrecisionLossRisk } from "@/app/utils";
+import { hasPrecisionLossRisk } from "@/app/utils";
+import { preprocessJson } from "@/app/utils/jsonUtils";
 import type { JsonValue } from "@/app/types";
 
 /**
@@ -16,10 +17,10 @@ import type { JsonValue } from "@/app/types";
  *      顶层 `null` 对它们没有可做的操作,所以 ② 也走「没有东西可处理」的早退路径。
  *
  * ② 早退本身没问题,**静默早退才是问题**:用户点了按钮,界面毫无反应也没有任何提示,
- * 只会以为工具坏了(AGENTS.md:「宁可多一个显式的说明,别让用户面对一个不响应的控件」)。
+ * 因此要显示对应的提示。
  * ⚠ ② 的文案不能复用 `invalidJson` —— 那会对一份合法 JSON 说谎。
  */
-export const useParseJson = () => {
+export const useParseJson = ({ warnOnPrecisionLoss = true } = {}) => {
   const { message } = App.useApp();
   const tJson = useTranslations("JSON");
   return (text: string): JsonValue | null => {
@@ -36,7 +37,7 @@ export const useParseJson = () => {
       message.warning(tJson("nothingToProcess"));
       return null;
     }
-    if (hasPrecisionLossRisk(text)) message.warning(tJson("bigIntPrecision"));
+    if (warnOnPrecisionLoss && hasPrecisionLossRisk(text)) message.warning(tJson("bigIntPrecision"));
     return value;
   };
 };

@@ -15,7 +15,7 @@
     "presetEmptyHint": "Henüz sözlük yok — + ile yeni oluşturun",
     "presetNew": "Yeni sözlük",
     "presetRename": "Yeniden adlandır",
-    "presetDelete": "Sil",
+    "presetDelete": "Terim sözlüğünü sil",
     "presetDeleteConfirm": "Bu sözlük silinsin mi?",
     "presetNamePlaceholder": "Sözlük adı (örn. bir dizi adı)",
     "edit": "Terimleri düzenle",
@@ -50,14 +50,27 @@
     "ignoredSourceLangCodes": "Kaynak dille aynı olan hedef dil kodları yoksayıldı: {codes}",
     "partialExportFailed": "Bazı diller dışa aktarılamadı: {items}",
     "userGuide": "Kullanıcı Rehberi",
-    "apiKeyPrivacy": "Yalnızca bu tarayıcıda saklanır, hiçbir sunucuyla eşitlenmez.",
+    "apiKeyPrivacy": "Bu tarayıcıda saklanır ve seçili hizmete gönderilir. Proxy kullanılırsa anahtar ve metin proxyye de gönderilir.",
     "dragAndDropText": "Yüklemek için buraya tıklayın veya dosyayı sürükleyin",
+    "dropFilesHere": "Dosyaları buraya bırakın",
+    "uploadFile": "Yükle",
     "supportedFormats": "Desteklenen formatlar:",
+    "unsupportedFileFormat": "Desteklenmeyen dosya formatı: {files} (desteklenen: {formats})",
     "configuration": "Yapılandırma",
     "operation": "İşlem",
     "optional": "İsteğe bağlı",
     "pleaseWait": "Lütfen bekleyin...",
-    "pasteUploadContent": "Veya metni buraya yazın/yapıştırın",
+    "batchProcessing": "İşleniyor {current}/{total}: {fileName}",
+    "batchResult": "Toplu işlem tamamlandı. {total} dosyadan {exported} tanesi çıktı olarak hazırlandı.",
+    "browserDownloadRequested": "İndirilmek üzere tarayıcıya gönderildi: {fileName}",
+    "emptyResult": "İşlem tamamlandı. Sonuç boş.",
+    "loadExample": "Örnek Yükle",
+    "fileEncoding": "Dosya kodlaması",
+    "resetDefaults": "Varsayılanları Yükle",
+    "selectPreset": "Ön Ayar Seç",
+    "lineCount": "{count} satır",
+    "apiKey": "API Anahtarı",
+    "pasteUploadContent": "Metin yazın veya yapıştırın ya da dosyaları buraya sürükleyip bırakın",
     "example": "Örnek",
     "sourceLanguage": "Kaynak Dil",
     "targetLanguage": "Hedef Dil",
@@ -113,7 +126,7 @@
     "sameLanguageTarget": "Kaynak ve hedef diller aynı; hedef otomatik olarak şuna ayarlandı:",
     "sameLanguageSource": "Kaynak ve hedef diller aynı; kaynak otomatik olarak şuna ayarlandı:",
     "enterApiKey": "API anahtarını girin veya Ücretsiz API'ye geçin.",
-    "enterApiUrl": "Lütfen \"Daha fazla Provider ayarı\" bölümünde API URL'sini yapılandırın.",
+    "enterApiUrl": "Lütfen \"Çeviri hizmeti ayarları\" bölümünde API URL'sini yapılandırın.",
     "serviceUnavailable": "{service} şu anda ulaşılamıyor — ağı ve servis adresini kontrol edin, daha sonra tekrar deneyin veya başka bir çeviri servisi seçin.",
     "serviceUnavailableSwitched": "{service} geçici olarak ulaşılamıyor — otomatik olarak {fallback} servisine geçildi. Kullanmaya devam etmek isterseniz kontrol edip ayarlardan geri alın.",
     "noFileUploaded": "Lütfen önce bir dosya yükleyin.",
@@ -121,13 +134,15 @@
     "noSourceText": "Lütfen metin girin veya yapıştırın.",
     "textExtracted": "Metin çıkarıldı, ",
     "sourceArea": "Giriş Alanı",
-    "resultArea": "Sonuç Alanı",
     "translationMode": "Çeviri Modu",
     "textProcessed": "İşlem Tamamlandı",
     "updateCount": "Güncellenen kayıtlar",
     "startProcess": "Başlat",
     "result": "Sonuç",
     "exportSettingTooltip": "Yapılandırmayı dosyaya aktar",
+    "exportSettingsShare": "Paylaşılabilir ayarları dışa aktar",
+    "exportSettingsBackup": "Kimlik bilgileriyle yedekle",
+    "exportSettingsBackupWarning": "Bu dosya API anahtarlarını ve bağlantı ayarlarını düz metin olarak içerir. Dosyayı gizli tutun.",
     "importSettingTooltip": "Yapılandırmayı dosyadan içe aktar",
     "exportSettingSuccess": "Ayarlar dışa aktarıldı",
     "exportSettingError": "Dışa aktarma başarısız, tekrar deneyin",
@@ -178,7 +193,7 @@
     "apiStatusFailed": "Bağlantı başarısız",
     "apiStatusTimeout": "Bağlantı zaman aşımına uğradı",
     "testConnection": "Bağlantıyı test et",
-    "moreProviderSettings": "Daha fazla Provider ayarı",
+    "translationServiceSettings": "Çeviri hizmeti ayarları",
     "format": "Biçimlendir",
     "formatTooltip": "Biçimlendir: boş satırları ve baş/son boşlukları kaldır",
     "resultToSource": "Sonuç ➔ Kaynak",
@@ -221,14 +236,12 @@
     "errorHint429": "İstek sınırı aşıldı, lütfen daha sonra tekrar deneyin",
     "errorHint456": "Bu dönemin çeviri kotası tükendi",
     "errorHint5xx": "Sunucu hatası, lütfen daha sonra tekrar deneyin",
-    "errorHintRelay": "Ağ hatası (muhtemelen CORS) — \"Daha fazla Provider ayarı\" bölümünde \"API Aktarıcı\"yı açın",
-    "errorHintRelay403": "API 403 Forbidden döndürdü — \"Daha fazla Provider ayarı\" bölümünde \"API Aktarıcı\"yı açın",
+    "errorHintRelay": "Ağ hatası (muhtemelen CORS) — \"Çeviri hizmeti ayarları\" bölümünde \"API Aktarıcı\"yı açın",
+    "errorHintRelay403": "API 403 Forbidden döndürdü — \"Çeviri hizmeti ayarları\" bölümünde \"API Aktarıcı\"yı açın",
     "errorHintCors": "Bu adrese bağlanılamıyor — adresi ve servisin çapraz kaynak isteklerine (CORS) izin verip vermediğini kontrol edin. Kendi barındırdığınız ağ geçitleri ve yerel modellerde bunu kendiniz açmalısınız ya da kendi API Aktarıcınızı kullanın",
     "errorHintGeminiKey": "Gemini'ye ulaşılamıyor: önce ağınızı kontrol edin (bazı ağlar Google hizmetlerine doğrudan erişemez). Ağ sorunsuzsa, 19 Haziran 2026'dan itibaren Google kısıtlamasız API anahtarlarını reddediyor — anahtarınızı AI Studio'da yeniden oluşturun (varsayılan olarak kısıtlı) veya Google Cloud Console'da eski anahtara Gemini API kısıtlaması ekleyin",
     "rateLimitCooldown": "İstek sınırına ulaşıldı — kısa bir duraklamadan sonra otomatik olarak yeniden denenecek",
     "faqHeading": "Sık sorulan sorular",
-    "homeIndexEyebrow": "Dizin",
-    "homeCategoryEyebrow": "{n} kategori",
     "openNavigation": "Gezinmeyi aç",
     "goHome": "Ana sayfaya git",
     "primaryNav": "Ana gezinme",
@@ -240,7 +253,24 @@
     "selectLanguage": "Dil seç",
     "noMatchFound": "eşleşme yok",
     "backToTop": "Yukarı çık",
-    "exportOptions": "Dışa aktarma seçenekleri"
+    "exportOptions": "Dışa aktarma seçenekleri",
+    "searchToolsPlaceholder": "Araç veya biçim ara (SRT, Markdown, JSON)...",
+    "quickJump": "Hızlı geçiş",
+    "recentTools": "Son kullanılanlar",
+    "pinnedTools": "Sabitlenenler",
+    "pinTool": "Aracı sabitle",
+    "unpinTool": "Sabitlemeyi kaldır",
+    "featuredTranslation": "Yapay zekâ ile çeviri",
+    "trustOpenSource": "Ücretsiz ve açık kaynak",
+    "trustLocalFirst": "Tarayıcıda yerel işleme",
+    "trustMultiEngine": "30+ yapay zekâ motoru",
+    "footerTagline": "Ücretsiz ve açık kaynak · İşleme yerel olarak tarayıcınızda çalışır",
+    "commandPaletteHint": "↑↓ Gezin · Enter Aç · Esc Kapat",
+    "progressProbing": "Bağlantı kontrol ediliyor…",
+    "progressRateLimited": "Hız sınırı, duraklatılıyor…",
+    "resumeTranslation": "Çeviriye devam et",
+    "retranslate": "Tekrar çevir",
+    "batchFilesExported": "{count} dosya dışa aktarıldı"
   },
   "JSON": {
     "selectiveStructureHint": "Bu mod bu yapıyı desteklemiyor. Giriş adı → nesne → metin alanları yapısı gerekir. Düz dil dosyaları için “{allMode}”; diziler veya daha derin yapılar için “{fieldMode}” ya da “{nodeMode}” kullanın.",
@@ -261,7 +291,15 @@
     "notAnArray": "Bu araç bir JSON dizisi gerektirir; en üst düzey dizi değil.",
     "invalidPathKey": "Geçersiz yol veya anahtar",
     "nonStringMatch": "Eşleşen düğümler dize değil; hiçbir şey değiştirilmedi",
+    "zipExportPending": "ZIP dışa aktarılamadı. Çeviriler korundu.",
+    "retryZipExport": "ZIP dışa aktarmayı yeniden dene",
+    "placeholderSyntax": "Yer tutucu sözdizimi",
+    "placeholderOff": "Kapalı",
+    "placeholderChanged": "Çeviri, yer tutucuları değiştirdi veya kaldırdı",
+    "invalidIcuSource": "Kaynak metinde geçersiz ICU çoğul veya seçim sözdizimi var. Özgün metin korundu.",
+    "unsafeJsonNumber": "Bu JSON sayısının değeri dışa aktarılırken değişir",
     "bigIntPrecision": "Güvenli aralığın ötesinde tamsayılar algılandı; çıktıda hassasiyet kaybolabilir",
+    "roundedJsonNumber": "Yüksek hassasiyetli ondalık sayılar algılandı; değerler dışa aktarılırken yuvarlanabilir",
     "invalidOutputKey": "Geçersiz hedef alan (hedef alan zaten mevcut olmalıdır)",
     "invalidInputKey": "Geçersiz kaynak alan",
     "inputKey": "Kaynak alan",
@@ -270,6 +308,9 @@
     "outputKeyExample": "örn. ar.prompt",
     "deleteMapping": "Haritalamayı Sil",
     "addMapping": "Haritalama Ekle",
+    "mappingMissingTargets": "Hedef alan olmadığı için atlanan öğe sayısı: {count}.",
+    "mappingTargetType": "Eşleme hedefi bir dize veya null içermelidir",
+    "mappingTargetConflict": "Birden fazla kaynak aynı hedefe eşleniyor",
     "inputOutputKeyMissing": "Kaynak ve hedef alanlar boş bırakılamaz",
     "fieldNameMissing": "Eşleştirme ve güncelleme alan adları boş olamaz.",
     "keyToTranslate": "Çevrilecek alanlar",
@@ -295,7 +336,6 @@
     "resetCache": "Önbelleği Temizle",
     "resetCacheSuccess": "Çeviri önbelleği temizlendi",
     "resetCacheFail": "Çeviri önbelleği temizlenemedi",
-    "resetConfig": "Varsayılanları Yükle",
     "testConfig": "API Testi",
     "testConfigTooltip": "Mevcut API yapılandırmasını doğrula",
     "testConfigSuccess": "API Yapılandırması Geçerli",
@@ -331,7 +371,7 @@
     "delayTime": "Gecikme",
     "delayTimeExtra": "Ardışık iki istek arasındaki bekleme süresi. Sık sık hız sınırına takılıyorsanız artırın",
     "useRelay": "API Aktarıcı",
-    "useRelayTooltip": "CORS veya 403 hatası alırsanız API aktarıcıyı açın. İstekler o zaman sağlayıcıya giderken aktarıcıdan geçer; yalnızca iletir, hiçbir şey saklamaz.",
+    "useRelayTooltip": "Etkinleştirildiğinde çeviri isteği sağlayıcıya ulaşmadan önce proxy üzerinden geçer.",
     "useRelayCustomUrl": "Özel uç nokta kullanılıyor: yerleşik genel aktarıcı yalnızca kendi bildirdiği adresleri iletir, bu nedenle bu adres oraya asla gönderilmez — istekler doğrudan gider. Aktarıcı üzerinden geçmek için anahtarı açın ve aşağıya kendi aktarıcı adresinizi girin.",
     "useRelayLocalOnly": "Yerel veya özel ağ adresi: yalnızca bu bilgisayar erişebilir, aktarıcı ulaşamaz — bu uç noktada anahtarın etkisi yoktur.",
     "relayBase": "Aktarma adresi",
@@ -340,7 +380,6 @@
     "reasoningEffort": "Akıl yürütme yoğunluğu",
     "reasoningEffortExtra": "Off düşünmeyi devre dışı bırakır (varsayılan); açmak genellikle daha doğrudur ama daha yavaştır ve daha fazla token tüketir. Özel modellerde ayrıca Auto vardır = modelin yerleşik varsayılanını izler (yalnızca Off bir API hatasına yol açarsa kullanın).",
     "reasoningEffortNoOff": "Bu sağlayıcı akıl yürütmeyi kapatmayı desteklemez — Min en düşük seviyeyi gönderir; yani akıl yürütme sürer ve ücretlendirilmeye devam eder. Yüksek seviyeler genellikle daha doğrudur ama daha yavaş ve maliyetlidir. Özel modellerde ayrıca Auto = modelin kendi varsayılanını kullan seçeneği vardır.",
-    "presetSelect": "Ön Ayar Seç",
     "presetSave": "Yeni Ön Ayar Olarak Kaydet",
     "presetDelete": "Mevcut Ön Ayarı Sil",
     "presetNamePlaceholder": "Ön ayar adı (örn. Altyazı / Teknik doküman)",
@@ -363,9 +402,12 @@
     "globalPrompts": "LLM İstemleri (global)",
     "globalPromptsExtra": "Tüm LLM hizmetleri bu istemleri paylaşır; hizmet değiştirmek onları sıfırlamaz",
     "credentialsGroup": "Kimlik Bilgileri",
-    "modelGroup": "Model",
     "callParamsGroup": "Çağrı Parametreleri",
-    "temperature": "Sıcaklık"
+    "temperature": "Sıcaklık",
+    "serviceConfigTab": "Hizmet ayarları",
+    "searchProviders": "Sağlayıcı ara...",
+    "filterAll": "Tümü",
+    "noMatchingProviders": "Eşleşen sağlayıcı yok"
   },
   "tools": {
     "subtitleTranslator": {
@@ -379,12 +421,8 @@
       "metaDescription": "JSON i18n çevirmeni, 30+ AI motoru: DeepSeek, Claude, GPT, DeepL. Modlar: global, JSONPath, seçilen alanlar, öğe bazında, çoklu hedef.",
       "faq": [
         {
-          "q": "Bu JSON çevirici hangi çeviri motorlarını ve dosya boyutlarını destekliyor?",
-          "a": "Tarayıcı tarafında çalışan JSON i18n çevirmeni: kaynak metin asla makinenizden ayrılmaz, API anahtarı yerel localStorage'da kalır. 30+ motor: Google ücretsiz (sıfır yapılandırma), DeepSeek, Claude, GPT, Gemini, DeepL, Azure, Qwen-MT ve herhangi bir OpenAI uyumlu uç nokta (Ollama / LM Studio / vLLM kendi kendine barındırılan). Beş mod: tüm anahtarlar, belirtilen düğüm (JSONPath), Yalnızca seçilen alanları çevir, Öğe bazında çeviri ve i18n çok dilli birleştirme. IndexedDB önbelleği ile artımlı yapılar — yalnızca değişen anahtarlar API'yi yeniden çağırır."
-        },
-        {
-          "q": "JSON çevirmek için makine çevirisi mi AI/LLM çevirisi mi? Nasıl seçilir?",
-          "a": "JSON değer uzunluğuna göre seçin: kısa → makine çevirisi, uzun → AI/LLM. Kısa UI dizgeleri (düğme etiketleri, menü öğeleri, hata mesajları) için makine çevirisi yeterlidir — Google ücretsiz sürümü maliyetsizdir (çağrı başına 5000 karakter sınırı), DeepL ve Azure Translate Avrupa dilleri için idealdir. Daha uzun metinler (ürün açıklamaları, eğitimler) için AI/LLM kullanın: fiyat/performansta ilk tercih DeepSeek, yedek olarak GPT-5.4 Mini; Claude Sonnet terminoloji tutarlılığını en güvenilir şekilde yönetir — marka adlarını, ürün SKU'larını ve API terimlerini korumak için Sistem İstemi'ne bir terim sözlüğü ekleyebilirsiniz. Motor yapılandırması [Altyazı Çevirmeni](../subtitle-translator) ve [Markdown Çevirmeni](../md-translator) ile paylaşılabilir."
+          "q": "Çeviriden sonra JSON anahtarları ve yapısı korunur mu?",
+          "a": "Evet. Araç yalnızca değerleri çevirir — anahtarlar, iç içe yapı ve diziler tamamen korunur."
         },
         {
           "q": "next-intl, i18next, vue-i18n ve react-intl JSON formatlarını destekliyor mu?",
@@ -399,16 +437,16 @@
           "a": "'Belirtilen Düğümler' modu standart JSONPath ifadelerini kabul eder: `$.products[*].name` her ürünün name alanını çevirir, `$..title` özyinelemeli olarak tüm title alanlarını çevirir; birden fazla yol virgülle ayrılır. 'Yalnızca seçilen alanları çevir' modunun gelişmiş eşleme moduyla birleştirildiğinde, çeviri sonuçlarını yeni alanlara (örn. `name` → `name_tr`) yazabilir ve orijinali koruyabilirsiniz. Dikkat: Nokta (.) içeren anahtar adları iç içe geçmiş yollar olarak yanlış yorumlanır — kaçınılmalıdır."
         },
         {
-          "q": "Çeviriden sonra JSON anahtarları ve yapısı korunur mu?",
-          "a": "Evet. Araç yalnızca değerleri çevirir — anahtarlar, iç içe yapı ve diziler tamamen korunur."
+          "q": "Bu JSON çevirici hangi çeviri motorlarını ve dosya boyutlarını destekliyor?",
+          "a": "Tarayıcıda çalışan JSON i18n çevirmeni. 30+ motor: Google ücretsiz (sıfır yapılandırma), DeepSeek, Claude, GPT, Gemini, DeepL, Azure, Qwen-MT ve herhangi bir OpenAI uyumlu uç nokta (Ollama / LM Studio / vLLM kendi kendine barındırılan). Beş mod: tüm anahtarlar, belirtilen düğüm (JSONPath), Yalnızca seçilen alanları çevir, Öğe bazında çeviri ve i18n çok dilli birleştirme. IndexedDB önbelleği ile artımlı yapılar — yalnızca değişen anahtarlar API'yi yeniden çağırır."
         },
         {
           "q": "i18n JSON yerine Markdown veya altyazı dosyası çevirmem gerekirse ne yapmalıyım?",
-          "a": "Markdown belgeleri (.md, .mdx) için [Markdown Çevirici](../md-translator) kullanın — kod bloklarını, LaTeX formüllerini ve Front Matter meta verilerini korur. Altyazı dosyaları (SRT/ASS/VTT/SBV/LRC) için [Altyazı Çevirici](../subtitle-translator) kullanın — zaman kodlarını ve ASS stil etiketlerini korur. Üç çeviri aracı da aynı motor yapılandırmasını ve çeviri önbelleğini paylaşır, bu yüzden aralarında geçiş yaparken yeniden ayarlama yapmanız gerekmez."
+          "a": "Markdown belgeleri (.md, .markdown) için [Markdown Çevirici](../md-translator) kullanın — kod bloklarını, LaTeX formüllerini ve Front Matter meta verilerini korur. Altyazı dosyaları (SRT/ASS/VTT/SBV/LRC) için [Altyazı Çevirici](../subtitle-translator) kullanın — zaman kodlarını ve ASS stil etiketlerini korur. Üç çeviri aracı da aynı motor yapılandırmasını ve çeviri önbelleğini paylaşır, bu yüzden aralarında geçiş yaparken yeniden ayarlama yapmanız gerekmez."
         },
         {
-          "q": "JSON içerikleri sunucunuza yükleniyor mu? Büyük dosyalar için gizlilik güvenli mi?",
-          "a": "Tamamen istemci tarafında: JSON okuma, ayrıştırma ve çeviri istekleri tarayıcınızda gerçekleşir — orijinal içerik sunucularımıza hiçbir zaman ulaşmaz. LLM motor istekleri doğrudan tarayıcınızdan yapılandırdığınız API uç noktasına (OpenAI, DeepSeek vb.) gider ve API Key'ler yalnızca yerel localStorage'da saklanır. Çeviri önbelleği tarayıcı IndexedDB'sini kullanır ve derlemeler arası artımlı güncellemeleri destekler — yalnızca değişen anahtarlar yeni API çağrıları tetikler, böylece maliyet düşer."
+          "q": "JSON çevirirken verilerim nereye gönderilir?",
+          "a": "Tarayıcı JSON dosyasını okur, ayrıştırır ve çevirileri IndexedDB’de önbelleğe alır. Doğrudan bağlantıda çevrilecek metin hizmetin uç noktasına gönderilir. Statik sitede DeepL ve NVIDIA varsayılan olarak EdgeOne proxy’sini kullanır. Aynı sitedeki API etkinse istekler bu API üzerinden iletilir. DeepLX varsayılan olarak üçüncü taraf proxy kullanır. Desteklenen LLM hizmetleri ayarlara göre yerleşik veya özel bir aktarma sunucusu kullanabilir. Gereken API anahtarı istekle birlikte gönderilir ve kullanıldığında proxy veya aktarma sunucusundan geçer."
         }
       ],
       "features": [
@@ -442,7 +480,7 @@
     },
     "dataBatch": {
       "title": "Toplu Veri İşleyici",
-      "description": "Excel toplu veri işleme — tekilleştirme, sütun çıkarma, metin birleştirme, zincirli kurallar"
+      "description": "İlk iki sütuna göre yinelenenleri kaldırmak ve üçüncü sütunu çıkarmak için tablo verilerini yapıştırın. İkinci sütunda Approved varsa, yinelenenleri belirlerken üçüncü sütun da dikkate alınır."
     },
     "textJoiner": {
       "title": "Metin Birleştirici",
@@ -512,7 +550,7 @@
     "title": "ToolsByAI - Geliştiriciler İçin Yapay Zeka ve Veri Araçları",
     "description": "ToolsByAI: altyazı, Markdown, JSON i18n çevirisi ve metin/JSON toplu işleme için 20 ücretsiz açık kaynak araç. 30+ AI motoru.",
     "homeTitle": "ToolsByAI Paketi",
-    "homeDescription": "Çeviri, metin, JSON ve veri dönüşümü için 20 araç. Geliştirici ve yaratıcı verimliliğini artırın.",
+    "homeDescription": "Metin ve dosyaları toplu işleyerek satır satır düzenlemeye ve tekrar tekrar kopyalayıp yapıştırmaya harcadığınız zamandan tasarruf edin.",
     "ogTitle": "ToolsByAI - Geliştiriciler İçin Yapay Zeka ve Veri Araçları",
     "ogDescription": "ToolsByAI: altyazı, Markdown, JSON i18n çevirisi ve metin/JSON toplu işleme için 20 ücretsiz açık kaynak araç. 30+ AI motoru."
   },
@@ -677,7 +715,6 @@
   },
   "NotFound": {
     "title": "Sayfa Bulunamadı",
-    "description": "Ziyaret ettiğiniz sayfa mevcut değil veya taşınmış.",
-    "goHome": "Ana Sayfaya Dön"
+    "description": "Ziyaret ettiğiniz sayfa mevcut değil veya taşınmış."
   }
 }

@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { ConfigProvider, Row, Col, Button, Typography, Tooltip, Form, Input, Select, App, Card, Space, Spin, Flex, Divider, Switch, Collapse, theme } from "antd";
-import { SettingOutlined, ExportOutlined, ImportOutlined, GlobalOutlined, SaveOutlined, FileTextOutlined, ControlOutlined, InfoCircleOutlined } from "@ant-design/icons";
+import { Alert, ConfigProvider, Button, Typography, Tooltip, Form, Input, Select, App, Card, Space, Spin, Flex, Switch, Collapse, Tag, theme } from "antd";
+import { ExportOutlined, ImportOutlined, GlobalOutlined, FileTextOutlined, ControlOutlined, InfoCircleOutlined, CopyOutlined, DownloadOutlined } from "@ant-design/icons";
+import dynamic from "next/dynamic";
 import { JSONPath } from "jsonpath-plus";
+import TranslationSettingsExport from "@/app/components/TranslationSettingsExport";
 import { useTranslations } from "next-intl";
 import type { JsonPathNode, JsonValue, KeyMapping, ValidMapping } from "@/app/types";
 import { useCopyToClipboard } from "@/app/hooks/useCopyToClipboard";
@@ -19,23 +21,28 @@ import { pairingAncestors, filterObjectPropertyMatches, downloadFile, describeEr
 import KeyMappingInput from "@/app/components/KeyMappingInput";
 import JSONFieldInput from "@/app/components/JSONFieldInput";
 import { collectJsonPaths, preprocessJson, isJsonObject } from "@/app/utils/jsonUtils";
+import { queryJsonNodePath } from "@/app/utils/jsonPathUtils";
 import { inspectSelectiveJson } from "./selectiveJson";
+import { inspectJsonNumbers } from "@/app/lib/translation/formats/jsonNumbers";
+import { jsonValuePolicy, type JsonPlaceholderMode } from "@/app/lib/translation/formats/jsonPlaceholders";
 import { useLanguageOptions } from "@/app/components/languages";
 import LanguageSelector from "@/app/components/LanguageSelector";
 import ApiStatusBlock from "@/app/components/ApiStatusBlock";
 import { useTranslationContext } from "@/app/components/TranslationContext";
-import ResultCard from "@/app/components/ResultCard";
-import Section from "@/app/components/styled/Section";
+import StatsFooter from "@/app/components/StatsFooter";
 import ToggleRow from "@/app/components/styled/ToggleRow";
 import TranslationProgressStrip from "@/app/components/TranslationProgressStrip";
 import AdvancedTranslationSettings from "@/app/components/AdvancedTranslationSettings";
 import TranslateFailurePanel from "@/app/components/TranslateFailurePanel";
 
-import MultiLanguageSettingsModal from "@/app/components/MultiLanguageSettingsModal";
 import UploadSourceCard from "@/app/components/UploadSourceCard";
 import { useLockExportFolder } from "@/app/components/ExportFolder";
+import styles from "../translateWorkbench.module.css";
+
+const MultiLanguageSettingsModal = dynamic(() => import("@/app/components/MultiLanguageSettingsModal"), { ssr: false });
 
 const { Text } = Typography;
+const { TextArea } = Input;
 
 const uploadFileTypes = getFileTypePresetConfig("jsonText");
 
@@ -46,9 +53,12 @@ const JSON_MIME = "application/json;charset=utf-8";
 
 type TranslateMode = "allKeys" | "nodeKeys" | "keyMapping" | "selectiveKey" | "i18nMode";
 
+type PendingZip = Pick<Parameters<typeof finalizeBatchZip>[0], "entries" | "sourceFileName" | "isRetry" | "hasFailures">;
+
 const JSONTranslator = () => {
   const tJson = useTranslations("JSON");
-  const parseJson = useParseJson();
+  const tLanguages = useTranslations("languages");
+  const parseJson = useParseJson({ warnOnPrecisionLoss: false });
   const t = useTranslations("common");
   const { sourceOptions } = useLanguageOptions();
   const { copyToClipboard } = useCopyToClipboard();
@@ -91,8 +101,10 @@ const JSONTranslator = () => {
     handleSwapLanguages,
     requestCancel,
     isCancelRequested,
+    runCancelled,
     progressPercent,
     progressInfo,
+    runContext,
     resetProgress,
     retryCount,
     setRetryCount,
@@ -103,7 +115,9 @@ const JSONTranslator = () => {
     languageConfigVersion,
   } = useTranslationContext();
 
-  useLockExportFolder(isTranslating);
+  const [pendingZip, setPendingZip] = useState<PendingZip | null>(null);
+  const [isRetryingZip, setIsRetryingZip] = useState(false);
+  useLockExportFolder(isTranslating || isRetryingZip);
 
   // 落盘 —— 与 chinese-conversion-directExport 对齐;本文件其余 8 个设置本来就全部落盘,
   // 只漏了这一个。
@@ -131,8 +145,11 @@ const JSONTranslator = () => {
   const [seenConfigVersion, setSeenConfigVersion] = useState(languageConfigVersion);
   if (seenConfigVersion !== languageConfigVersion) {
     setSeenConfigVersion(languageConfigVersion);
+    setPendingZip(null);
     if (translateMode === "i18nMode") setTranslationResults({});
   }
+  const [placeholderMode, setPlaceholderMode] = useLocalStorage<JsonPlaceholderMode>("json-translate-placeholderMode", "auto");
+  const activePlaceholderMode: JsonPlaceholderMode = placeholderMode === "i18next" || placeholderMode === "off" ? placeholderMode : "auto";
   const [nodeKeysPath, setNodeKeysPath] = useLocalStorage("json-translate-nodeKeysPath", ""); // 局部节点路径（nodeKeys mode）
   const [showSimpleInput, setShowSimpleInput] = useLocalStorage<boolean>("json-translate-showSimpleInput", true);
   const [simpleInputKey, setSimpleInputKey] = useLocalStorage<string>("json-translate-simpleInputKey", "");
@@ -140,17 +157,19 @@ const JSONTranslator = () => {
 
   const [selectiveStartKey, setSelectiveStartKey] = useLocalStorage("json-translate-selectiveStartKey", ""); // 开始翻译的键（selectiveKey mode）
   const [selectiveField, setSelectiveField] = useLocalStorage("json-translate-selectiveField", ""); // 待翻译字段（selectiveKey mode）
-  const [collapseKeys, setCollapseKeys] = useLocalStorage<string[]>("json-translate-collapseKeys", ["jsonmode"]);
+  const [advancedOpen, setAdvancedOpen] = useLocalStorage<boolean>("json-translate-advancedOpen", false);
   const [multiLangModalOpen, setMultiLangModalOpen] = useState(false);
+  const [selectedResultLang, setSelectedResultLang] = useState<string | null>(null);
   const { customFileName, setCustomFileName, generateFileName } = useExportFilename("json-translate");
 
   const sourceStats = useTextStats(sourceText);
   const resultStats = useTextStats(translatedText);
-  const hasVisibleResult = !directExport && Boolean(translatedText || (multiLanguageMode && Object.keys(translationResults).length > 0));
+  const showResults = !directExport || pendingZip !== null;
+  const hasVisibleResult = showResults && Boolean(translatedText || (multiLanguageMode && Object.keys(translationResults).length > 0));
   // 有失败时不自动滚到结果：失败面板在结果上方，滚过去会把「哪几行失败 / 重试」
   // 挤出视野，让一次部分失败看起来像全成功。
   // 取消后保留进度条作为续跑凭据，不把用户带到可能存在的半成品结果上。
-  const resultRef = useRevealResult(isTranslating, hasVisibleResult && !(failedCount > 0 || failedLangs.length > 0 || runHadFailures) && !isCancelRequested());
+  const resultRef = useRevealResult(isTranslating, hasVisibleResult && !pendingZip && !(failedCount > 0 || failedLangs.length > 0 || runHadFailures) && !isCancelRequested());
 
   // removeChars must clean ONLY translated TEXT — never keys or JSON structure.
   // The old code applied it to the whole JSON.stringify output, so a removeChars
@@ -190,7 +209,7 @@ const JSONTranslator = () => {
   type CollectedNode = { value: string; write: (v: string) => void };
 
   // 收集完成后的执行半段,五个模式共用。
-  const translateCollected = async (nodes: CollectedNode[], currentTargetLang: string, langIndex: number, langCount: number) => {
+  const translateCollected = async (nodes: CollectedNode[], currentTargetLang: string) => {
     if (nodes.length === 0) return;
     const softFilled = new Set<number>();
     // documentType=undefined + independent=true:JSON 值必须逐值往返,两条批
@@ -199,24 +218,23 @@ const JSONTranslator = () => {
     // 压根没有第三种 documentType)。
     // ⚠ 别给这里传 documentType —— 上下文批会把 20 个值拼进一个 marker 请求,
     // 回显守卫会把「合法译成自身」的值判成回显而清空,一次编号错位丢一整批。
+    const valuePolicy = jsonValuePolicy(applyRemoveChars, tJson("placeholderChanged"), activePlaceholderMode, tJson("invalidIcuSource"));
     const lines = await translateBatch(
       nodes.map((n) => n.value),
       translationMethod,
       currentTargetLang,
-      langIndex,
-      langCount,
+      0,
+      1,
       undefined,
-      { collectSoftFilled: softFilled },
+      { collectSoftFilled: softFilled, valuePolicy },
       true,
     );
     // 软填槽位【不写回】:引擎对失败行回填原文,但本工具的输出字段 ≠ 输入字段
     // (i18n 写 record[lang]、keyMapping 写 outputKey)——把原文写进目标字段,
     // i18n 的增量语义就失效了(字段已存在 → 重跑永远跳过失败节点)。跳过写回
     // 与旧行为逐位一致:失败节点保持原状,失败面板由引擎经 translateBatch 记录。
-    // removeChars 只打真译出的值(软填的是原文,再删字符会产出既非原文也非译文
-    // 的东西)。
     lines.forEach((v, i) => {
-      if (!softFilled.has(i)) nodes[i].write(applyRemoveChars(v));
+      if (!softFilled.has(i)) nodes[i].write(v);
     });
   };
 
@@ -294,7 +312,11 @@ const JSONTranslator = () => {
     const paths = splitTopLevelCommas(jsonPath)
       .map((p) => p.trim())
       .filter(Boolean);
-    const pathNodes = paths.flatMap((p) => JSONPath({ path: p, json: jsonObject, resultType: "all" }) as JsonPathNode[]);
+    const pathNodes = paths.flatMap((raw) => {
+      const matches = queryJsonNodePath(raw, jsonObject);
+      if (!matches) throw new Error(`${tJson("invalidPathKey")}: ${raw}`);
+      return matches;
+    });
 
     if (pathNodes.length === 0) {
       throw new Error(`${tJson("invalidPathKey")}: ${jsonPath}`);
@@ -311,22 +333,26 @@ const JSONTranslator = () => {
       }
       if (typeof node.value !== "object" || node.value == null) continue;
       // 子树的根不会是字符串(上面那个分支已经把字符串叶子收走),用树内版本。
-      leaves.push(...JSONPath({ path: "$..*", json: node.value, resultType: "all" }) as JsonPathNode[]);
+      const descendants = JSONPath({ path: "$..*", json: node.value, resultType: "all" }) as JsonPathNode[];
+      // Append individually to stay within the call argument limit on large arrays.
+      for (const descendant of descendants) leaves.push(descendant);
     }
     // Parent and child suggestions may overlap; translate each actual field only once.
     const seen = new WeakMap<object, Set<string>>();
     return leaves.filter((node) => {
       if (typeof node.value !== "string") return false;
       const properties = seen.get(node.parent) ?? new Set<string>();
-      if (properties.has(node.parentProperty)) return false;
-      properties.add(node.parentProperty);
+      // Recursive and explicit paths can return the same array index as a number or a string.
+      const property = String(node.parentProperty);
+      if (properties.has(property)) return false;
+      properties.add(property);
       seen.set(node.parent, properties);
       return true;
     }).map((node) => ({ value: node.value as string, write: (v) => (node.parent[node.parentProperty] = v) }));
   };
 
   // 只翻译选中的字段的映射翻译:配对校验后,inputKey 的值 → outputKey 的槽位
-  const collectKeyMapping = (jsonObject: JsonValue): CollectedNode[] => {
+  const collectKeyMapping = (jsonObject: JsonValue): { nodes: CollectedNode[]; skipped: number } => {
     const mappings: KeyMapping[] = showSimpleInput
       ? Array.from(selectedKeys, (key, index) => ({ inputKey: key, outputKey: key, id: index + 1 }))
       : keyMappings;
@@ -340,7 +366,8 @@ const JSONTranslator = () => {
       nodesByKey.set(key, nodes);
       return nodes;
     };
-    const validMappings: ValidMapping[] = []; // 存储有效的映射
+    const validMappings: ValidMapping[] = [];
+    const missingTargets = new Set<string>();
 
     for (const { id, inputKey, outputKey } of mappings) {
       if (!inputKey || !outputKey) {
@@ -355,11 +382,6 @@ const JSONTranslator = () => {
         console.warn(`Input key not found, skipping: ${inputKey}`);
         continue; // 跳过不存在的输入键，而不是抛出错误
       }
-      if (outputNodes.length === 0) {
-        console.warn(`Output key not found, skipping: ${outputKey}`);
-        continue; // 跳过不存在的输出键，而不是抛出错误
-      }
-
       // 结构化配对:input/output 节点必须是【同一父记录】的兄弟键。两个独立
       // $..key 查询的遍历顺序互不对应,按数组下标配对在计数恰好相等时会把
       // 译文写进错误的对象(静默错位)。祖先路径剥【两 key 公共前缀后的
@@ -392,28 +414,18 @@ const JSONTranslator = () => {
           pairedInputs.push(inNode);
           pairedOutputs.push(outNode);
         } else {
-          console.warn(`No sibling ${outputKey} for ${inNode.path}, skipping that node`);
+          // Count a repeated rule only once for the same source slot and target.
+          missingTargets.add(JSON.stringify([inNode.path, outputKey]));
         }
       }
       if (pairedInputs.length === 0) {
         console.warn(`No structurally-paired nodes for ${inputKey}:${outputKey}, skipping`);
         continue;
       }
-      // 输入侧身份段被剥光时多个输入也会配到同一 output(pairedOutputs 出现
-      // 重复节点)—— 并发译文竞写同一槽位,同样按歧义跳过。
-      if (new Set(pairedOutputs).size !== pairedOutputs.length) {
-        console.warn(`Ambiguous pairing (multiple inputs share one output) for ${inputKey}:${outputKey}, skipping`);
-        // 同上:静默跳过会让部分映射零翻译还报成功。
-        markRunHadFailures();
-        message.warning({ content: tJson("nodeCountMismatch"), key: "keymapping-ambiguous", duration: 10 });
-        continue;
-      }
-
       validMappings.push({ id, inputKey, outputKey, inputNodes: pairedInputs, outputNodes: pairedOutputs });
     }
 
-    // 如果没有有效的映射，抛出错误
-    if (validMappings.length === 0) {
+    if (validMappings.length === 0 && missingTargets.size === 0) {
       console.warn("No valid key mappings found");
       throw new Error(tJson("invalidPathKey"));
     }
@@ -421,13 +433,28 @@ const JSONTranslator = () => {
     // 收集所有有效映射:pairedInputs 已在上面过滤为纯字符串值(见"只翻字符串值"),
     // 与 pairedOutputs 按下标一一对应。
     const nodes: CollectedNode[] = [];
+    const writers = new Map<JsonPathNode["parent"], Map<JsonPathNode["parentProperty"], JsonPathNode>>();
     for (const { inputNodes, outputNodes } of validMappings) {
-      inputNodes.forEach((node, index) => {
+      for (const [index, node] of inputNodes.entries()) {
         const out = outputNodes[index];
+        if (out.value !== null && typeof out.value !== "string") {
+          throw new Error(`${tJson("mappingTargetType")} · ${node.path} → ${out.path}`);
+        }
+        let byProperty = writers.get(out.parent);
+        if (!byProperty) {
+          byProperty = new Map();
+          writers.set(out.parent, byProperty);
+        }
+        const previous = byProperty.get(out.parentProperty);
+        if (previous) {
+          if (previous.parent === node.parent && previous.parentProperty === node.parentProperty) continue;
+          throw new Error(`${tJson("mappingTargetConflict")} · ${previous.path}, ${node.path} → ${out.path}`);
+        }
+        byProperty.set(out.parentProperty, node);
         nodes.push({ value: node.value as string, write: (v) => (out.parent[out.parentProperty] = v) });
-      });
+      }
     }
-    return nodes;
+    return { nodes, skipped: missingTargets.size };
   };
 
   // 扁平 json，单一键名，可选择起始翻译节点
@@ -531,9 +558,11 @@ const JSONTranslator = () => {
   // 失败面板回到"未翻译"初始态。与 runTranslation 开头的复位保持同一清单 ——
   // resetProgress 也在那份清单里:完成后常驻的 TranslationProgressStrip 只认自己的 ✕。
   const clearResults = () => {
+    setPendingZip(null);
     resetProgress();
     setTranslatedText("");
     setTranslationResults({});
+    setSelectedResultLang(null);
     clearFailures();
   };
 
@@ -546,6 +575,7 @@ const JSONTranslator = () => {
 
     // For storing results from all languages
     const allResults: Record<string, string> = {};
+    let missingMappingTargets = 0;
 
     try {
       const originalJsonObject = parseJson(sourceText);
@@ -556,14 +586,19 @@ const JSONTranslator = () => {
         return;
       }
 
+      const { unsafe, rounded } = inspectJsonNumbers(sourceText);
+      if (unsafe) {
+        message.error(`${tJson("unsafeJsonNumber")} · ${unsafe}`);
+        markRunHadFailures();
+        return;
+      }
+      if (rounded) message.warning(`${tJson("roundedJsonNumber")} · ${rounded}`);
       setSourceText(JSON.stringify(originalJsonObject, null, 2));
 
       // 失败面板重试(runRetry)下只跑还需要处理的语言:本轮 allResults 在末尾
       // merge 进 translationResults,成功语言的 Export-All 条目/已下载文件都保
-      // 留,directExport 也不再重复下载。i18nMode + 多语言除外 —— 它把所有语言
-      // 写进【同一份】combined 产物,scoped 重跑会产出缺语言的 combined,所以
-      // 直接取全量 targetLanguages,靠缓存让重跑便宜。
-      const targetLangs = translateMode === "i18nMode" && multiLanguageMode ? targetLanguages : getActiveTargetLangs();
+      // 留,directExport 也不再重复下载。合并模式从上次产物继续补齐缺失字段。
+      const targetLangs = getActiveTargetLangs();
 
       if (multiLanguageMode && targetLangs.length === 0) {
         message.error(t("noTargetLanguage"));
@@ -590,21 +625,22 @@ const JSONTranslator = () => {
       // 成功的文件，ZIP 模式不能反而把整轮产物丢掉。
       const flushZip = async (hasFailures: boolean) => {
         if (!zipActive || zipEntries.length === 0 || isDisposed()) return;
-        await finalizeBatchZip({
+        const archive = {
           entries: zipEntries,
           sourceFileName: multipleFiles[0]?.name || "translated.json",
           isRetry: isScopedRetry(),
           hasFailures,
-          t,
-          message,
-        });
+        };
+        const written = await finalizeBatchZip({ ...archive, t, message });
+        // Keep the exact entries and filenames from this run for export-only retry.
+        if (!written && !isDisposed()) setPendingZip(archive);
       };
 
       // 收集器抛的是【配置错误】(坏 JSONPath / 空映射 / 非法字段),不是某个
       // 目标语言翻挂了。把它交给 reportLangFailure 会冒出「某语言的所有批次
       // 都翻挂了」的失败面板 + 一个必然再失败的重试按钮;这里单独报错并中止，
       // 不伪造语言级失败。
-      const collectSafely = (collect: () => CollectedNode[]): CollectedNode[] | null => {
+      const collectSafely = (collect: () => CollectedNode[] | null): CollectedNode[] | null => {
         try {
           return collect();
         } catch (error: unknown) {
@@ -622,20 +658,20 @@ const JSONTranslator = () => {
       // ⚠ 这一脚必须在语言循环【之外】：放在循环之内它恒真，而恒真就是 bug。
       // 字幕/Markdown 走 hook 的 runTranslation,那边本来就没有这一脚。
       if (translateMode === "i18nMode" && multiLanguageMode) {
-        // For i18nMode + multiLanguageMode, process all languages in the same JSON object
-        const jsonObject = JSON.parse(JSON.stringify(originalJsonObject));
+        const previous = isScopedRetry() ? translationResults.combined : undefined;
+        const jsonObject: JsonValue = previous ? JSON.parse(previous) : originalJsonObject;
 
         // 逐语言隔离失败(与下方非 i18n 分支一致):此前一个语言抛错会把
         // 已完成语言的全部翻译一起丢弃 —— 现在失败语言记入面板,完成的
         // 语言照常落入合并结果。
-        for (const [langIndex, currentTargetLang] of targetLangs.entries()) {
+        for (const currentTargetLang of targetLangs) {
           // 取消刹车:在飞请求已被 abort 掐断(translateBatch 的 controller),
           // 这里挡住的是【下一个语言】重新开跑。
           if (isCancelRequested()) break;
           try {
             const nodes = collectSafely(() => collectI18n(jsonObject, currentTargetLang));
             if (!nodes) return;
-            await translateCollected(nodes, currentTargetLang, langIndex, targetLangs.length);
+            await translateCollected(nodes, currentTargetLang);
           } catch (error: unknown) {
             reportLangFailure(error, currentTargetLang);
           }
@@ -666,7 +702,7 @@ const JSONTranslator = () => {
           message.success(describeExport(t, written));
         }
       } else {
-        for (const [langIndex, currentTargetLang] of targetLangs.entries()) {
+        for (const currentTargetLang of targetLangs) {
           // 取消刹车:在飞请求已被 abort 掐断(translateBatch 的 controller),
           // 这里挡住的是【下一个语言】重新开跑。
           if (isCancelRequested()) break;
@@ -678,15 +714,20 @@ const JSONTranslator = () => {
             const nodes = collectSafely(() => {
               if (translateMode === "allKeys") return collectAllKeys(root);
               if (translateMode === "nodeKeys") return collectNodeKeys(root.v, nodeKeysPath);
-              if (translateMode === "keyMapping") return collectKeyMapping(root.v);
+              if (translateMode === "keyMapping") {
+                const { nodes, skipped } = collectKeyMapping(root.v);
+                if (skipped > 0 && missingMappingTargets === 0) {
+                  // Each locale starts from the same source with the same mappings.
+                  missingMappingTargets = skipped;
+                  markRunHadFailures();
+                }
+                return nodes.length ? nodes : null;
+              }
               if (translateMode === "selectiveKey") return collectSelectiveKey(root.v);
               return collectI18n(root.v, currentTargetLang);
             });
-            if (!nodes) {
-              await flushZip(true);
-              return;
-            }
-            await translateCollected(nodes, currentTargetLang, langIndex, targetLangs.length);
+            if (!nodes) break;
+            await translateCollected(nodes, currentTargetLang);
 
             // removeChars is applied per-translation (applyRemoveChars at each
             // write-back), NOT to this serialized string — see applyRemoveChars.
@@ -736,13 +777,30 @@ const JSONTranslator = () => {
       } else {
         message.error(`${describeError(error, t)} ${t("translationError")}`, 10);
       }
+    } finally {
+      if (missingMappingTargets > 0 && !isDisposed()) {
+        message.warning(tJson("mappingMissingTargets", { count: missingMappingTargets }), 10);
+      }
     }
   };
 
   // runTranslation 返回 true 才弹成功:取消 / 离开 / 任何行或语言失败都不弹,免得跟失败面板对冲。
   const handleTranslate = async () => {
+    setPendingZip(null);
     const ok = await runTranslation(performJson, sourceText);
     if (ok && !directExport) message.success(t("textProcessed"));
+  };
+
+  const retryZipExport = async () => {
+    if (!pendingZip || isRetryingZip) return;
+
+    setIsRetryingZip(true);
+    try {
+      const written = await finalizeBatchZip({ ...pendingZip, t, message });
+      if (written && !isDisposed()) setPendingZip(null);
+    } finally {
+      setIsRetryingZip(false);
+    }
   };
 
   const exportAllFiles = async () => {
@@ -813,376 +871,462 @@ const JSONTranslator = () => {
     }
   };
 
-  // Render language results for multi-language mode
-  const renderMultiLanguageResults = () => {
-    if (!multiLanguageMode || Object.keys(translationResults).length === 0) {
-      return null;
-    }
-
-    return (
-      <Space orientation="vertical" className="w-full">
-        {targetLanguages.map((langCode) => {
-          if (!translationResults[langCode]) return null;
-          const langLabel = sourceOptions.find((option) => option.value === langCode)?.label || langCode;
-
-          return (
-            <ResultCard
-              key={langCode}
-              title={`${t("translationResult")} - ${langLabel}`}
-              content={translationResults[langCode]}
-              showStats={false}
-              rows={8}
-              onCopy={() => copyToClipboard(translationResults[langCode])}
-              onCopyNode={() => copyToClipboard(stripJsonWrapper(translationResults[langCode]))}
-              copyNodeLabel={tJson("copyNode")}
-              onExport={() => handleExportFile(langCode)}
-              className="mb-4"
-            />
-          );
-        })}
-      </Space>
-    );
-  };
+  const availableResultLangs = useMemo(
+    () => (multiLanguageMode && translateMode !== "i18nMode" ? targetLanguages.filter((code) => Boolean(translationResults[code])) : []),
+    [multiLanguageMode, translateMode, targetLanguages, translationResults],
+  );
+  const activeResultLang = selectedResultLang && availableResultLangs.includes(selectedResultLang) ? selectedResultLang : availableResultLangs[0] ?? null;
+  const showFallbackExportAll = !showResults && !pendingZip && multiLanguageMode && Object.keys(translationResults).length > 0;
 
   return (
     <Spin spinning={isFileProcessing} description={t("pleaseWait")} size="large">
-      <Row gutter={[24, 24]}>
-        {/* Left Column: Source Area */}
-        <Col xs={24} lg={14} xl={15}>
-          <UploadSourceCard upload={upload} stats={sourceStats} fileTypes={uploadFileTypes} locked={isTranslating} onClear={clearResults} onSourceChange={clearResults}>
+      <div className={styles.workspace}>
+        <div className={styles.workbenchGrid}>
+          {/* Left Column: Source Area */}
+          <div className={styles.paneCol}>
+            <UploadSourceCard upload={{
+              ...upload,
+              setSourceText: (value) => {
+                if (value !== sourceText && (pendingZip || (translateMode === "i18nMode" && multiLanguageMode))) clearResults();
+                setSourceText(value);
+              },
+            }} stats={sourceStats} fileTypes={uploadFileTypes} locked={isTranslating || isRetryingZip} onClear={clearResults} onSourceChange={clearResults} />
 
-            <Divider />
-
-            <Flex gap="small" wrap className="mt-auto pt-4">
-              <Button type="primary" size="large" onClick={handleTranslate} loading={isTranslating} icon={<GlobalOutlined spin={isTranslating} aria-hidden />} className="flex-1" style={{ whiteSpace: "normal", height: "auto", minHeight: 40 }}>
-                {multiLanguageMode ? `${t("translate")} | ${joinLanguageCount(t("totalLanguages"), targetLanguages.length || 0)}` : t("translate")}
-              </Button>
-
-              {multiLanguageMode && Object.keys(translationResults).length > 0 && (
-                <Button icon={<ExportOutlined aria-hidden />} onClick={exportAllFiles} size="large">
-                  {t("exportAllFile")}
-                </Button>
-              )}
-            </Flex>
-
-            <TranslationProgressStrip
-              isTranslating={isTranslating}
-              percent={progressPercent}
-              onCancel={requestCancel}
-              resumable={useCache}
-              onDismiss={resetProgress}
-              multiLanguageMode={multiLanguageMode}
-              targetLanguageCount={targetLanguages.length}
-              failed={failedCount > 0 || failedLangs.length > 0 || runHadFailures}
-              lineFailures={failedCount > 0}
-              currentCount={progressInfo.current}
-              totalCount={progressInfo.total}
-            />
-          </UploadSourceCard>
-        </Col>
-
-        {/* Right Column: Settings and Configuration */}
-        <Col xs={24} lg={10} xl={9}>
-          <Card
-            title={<Space><SettingOutlined /> {t("configuration")}</Space>}
-            extra={
-              <Space>
-                <Tooltip title={t("exportSettingTooltip")}>
+            {(pendingZip || !(isTranslating || runCancelled || (progressPercent > 0 && progressPercent < 100))) && (
+              <div className={styles.actionFooter}>
+                <Flex gap="small" wrap>
                   <Button
-                    type="text"
-                    icon={<SaveOutlined />}
-                    size="small"
-                    disabled={isTranslating}
-                    onClick={async () => {
-                      await exportSettings();
-                    }}
-                    aria-label={t("exportSettingTooltip")}
-                  />
-                </Tooltip>
-                <Tooltip title={t("importSettingTooltip")}>
-                  <Button
-                    type="text"
-                    icon={<ImportOutlined />}
-                    size="small"
-                    disabled={isTranslating}
-                    onClick={async () => {
-                      // 导入若带了语言/目标集合/模式,hook 会报一次「语言配置变了」
-                      // (languageConfigVersion),页面据此作废 i18n 合并结果。
-                      // 纯服务商/密钥导入不动语言,合并结果仍对应当前设置 ——
-                      // 那时清掉它等于逼用户重跑整轮 N 语种翻译。
-                      await importSettings();
-                    }}
-                    aria-label={t("importSettingTooltip")}
-                  />
-                </Tooltip>
-                <Tooltip title={t("batchEditMultiLangTooltip")}>
-                  <Button type="text" icon={<GlobalOutlined />} size="small" disabled={isTranslating} onClick={() => setMultiLangModalOpen(true)} aria-label={t("batchEditMultiLangTooltip")} />
-                </Tooltip>
-              </Space>
-            }>
-            <Form layout="vertical" className="w-full !mb-3">
-              <LanguageSelector
-                sourceLanguage={sourceLanguage}
-                targetLanguage={targetLanguage}
-                targetLanguages={targetLanguages}
-                multiLanguageMode={multiLanguageMode}
-                handleLanguageChange={handleLanguageChange}
-                handleSwapLanguages={handleSwapLanguages}
-                setTargetLanguages={setTargetLanguages}
-                setMultiLanguageMode={setMultiLanguageMode}
-                translationMethod={translationMethod}
-                disabled={isTranslating}
+                    type="primary"
+                    size="large"
+                    block={!showFallbackExportAll}
+                    onClick={handleTranslate}
+                    loading={isTranslating}
+                    disabled={isTranslating || isRetryingZip || undefined}
+                    icon={<GlobalOutlined spin={isTranslating} aria-hidden />}
+                    className={showFallbackExportAll ? `flex-1 ${styles.translateBtn}` : styles.translateBtn}>
+                    {multiLanguageMode ? `${t("translate")} | ${joinLanguageCount(t("totalLanguages"), targetLanguages.length || 0)}` : t("translate")}
+                  </Button>
+
+                  {showFallbackExportAll && (
+                    <Button icon={<ExportOutlined aria-hidden />} onClick={exportAllFiles} size="large">
+                      {t("exportAllFile")}
+                    </Button>
+                  )}
+                </Flex>
+              </div>
+            )}
+
+            {pendingZip ? (
+              <Alert
+                className="mt-3"
+                type="error"
+                showIcon
+                title={tJson("zipExportPending")}
+                action={(
+                  <Button size="small" onClick={retryZipExport} loading={isRetryingZip} disabled={isRetryingZip || undefined} aria-label={tJson("retryZipExport")}>
+                    {tJson("retryZipExport")}
+                  </Button>
+                )}
               />
-            </Form>
+            ) : (
+              <TranslationProgressStrip
+                cancelled={runCancelled}
+                isTranslating={isTranslating}
+                percent={progressPercent}
+                onCancel={requestCancel}
+                onResume={handleTranslate}
+                resumable={useCache}
+                onDismiss={resetProgress}
+                multiLanguageMode={multiLanguageMode}
+                targetLanguageCount={targetLanguages.length}
+                failed={failedCount > 0 || failedLangs.length > 0 || runHadFailures}
+                lineFailures={failedCount > 0}
+                currentCount={progressInfo.current}
+                totalCount={progressInfo.total}
+                runContext={runContext}
+                currentLangLabel={
+                  runContext.targetLang && (multiLanguageMode && targetLanguages.length > 1 || (runContext.targetCount ?? 0) > 1)
+                    ? (sourceOptions.find((option) => option.value === runContext.targetLang)?.label ?? runContext.targetLang)
+                    : undefined
+                }
+              />
+            )}
+          </div>
 
-            <ApiStatusBlock disabled={isTranslating} />
+          {/* Right Column: Settings and Configuration */}
+          <div className={styles.paneCol}>
+            <Card
+              title={t("configuration")}
+              extra={
+                <Space size={4}>
+                  <TranslationSettingsExport disabled={isTranslating} onExport={exportSettings} />
+                  <Tooltip title={t("importSettingTooltip")}>
+                    <Button
+                      type="text"
+                      icon={<ImportOutlined aria-hidden />}
+                      size="small"
+                      disabled={isTranslating}
+                      onClick={async () => {
+                        await importSettings();
+                      }}
+                      aria-label={t("importSettingTooltip")}
+                    />
+                  </Tooltip>
+                </Space>
+              }>
+              <Form layout="vertical" className="w-full !mb-3">
+                <LanguageSelector
+                  sourceLanguage={sourceLanguage}
+                  targetLanguage={targetLanguage}
+                  targetLanguages={targetLanguages}
+                  multiLanguageMode={multiLanguageMode}
+                  handleLanguageChange={handleLanguageChange}
+                  handleSwapLanguages={handleSwapLanguages}
+                  setTargetLanguages={setTargetLanguages}
+                  setMultiLanguageMode={setMultiLanguageMode}
+                  onOpenBatchMultiLang={() => setMultiLangModalOpen(true)}
+                  translationMethod={translationMethod}
+                  disabled={isTranslating}
+                />
+              </Form>
 
-            <Collapse
-              ghost
-              size="small"
-              activeKey={collapseKeys}
-              onChange={(keys) => setCollapseKeys(typeof keys === "string" ? [keys] : keys)}
-              items={[
-                {
-                  key: "jsonmode",
-                  label: (
-                    <Space>
-                      <FileTextOutlined aria-hidden />
-                      <Text strong>{t("translationMode")}</Text>
-                    </Space>
-                  ),
-                  children: (
-                    // 一点锁全:模式 Select 与各模式的专属输入(nodeKeysPath /
-                    // KeyMappingInput / selectiveField…)都消费 DisabledContext。
-                    // 运行中的循环按点击时的闭包分发,中途换模式只会"看起来生效"。
-                    <ConfigProvider componentDisabled={isTranslating}>
-                    <Form layout="vertical" className="w-full">
-                      <Form.Item className="!mb-1">
-                        <Select
-                          value={translateMode}
-                          onChange={(mode) => {
-                            setTranslateMode(mode);
-                            // 结果区不显示模式，切换后旧产物会被当成新模式的输出
-                            // （例如全局翻译的结果留在 i18n 模式下面）。换模式即作废。
-                            clearResults();
-                          }}
-                          options={[
-                            { label: tJson("allKeys"), value: "allKeys" },
-                            { label: tJson("nodeKeys"), value: "nodeKeys" },
-                            { label: tJson("keyMapping"), value: "keyMapping" },
-                            { label: tJson("selectiveKey"), value: "selectiveKey" },
-                            { label: tJson("i18nMode"), value: "i18nMode" },
-                          ]}
-                          aria-label={t("translationMode")}
-                        />
-                      </Form.Item>
+              <ApiStatusBlock disabled={isTranslating} />
 
-                      {/* Mode-specific configurations */}
-                      {translateMode === "keyMapping" && (
-                        <Section style={{ marginBottom: token.marginMD }}>
-                          <Flex component="label" className="cursor-pointer !mb-2" justify="space-between" align="center">
-                            <Text type="secondary">{tJson("keyMapping")}</Text>
-                            <Tooltip title={tJson("keyMappingTooltip")} placement="top">
-                              <Switch
-                                size="small"
-                                checked={showSimpleInput}
-                                onChange={setShowSimpleInput}
-                                checkedChildren={tJson("toggleKeyOriginal")}
-                                unCheckedChildren={tJson("toggleKeyMapping")}
-                                aria-label={tJson("keyMapping")}
-                              />
-                            </Tooltip>
-                          </Flex>
+              <div className={styles.optionSection}>
+                <div className={styles.sectionHeading}>
+                  <FileTextOutlined aria-hidden />
+                  <span>{t("translationMode")}</span>
+                </div>
 
-                          {showSimpleInput ? (
-                            <Form.Item
-                              label={tJson("keyToTranslate")}
-                              extra={tJson("keyToTranslateExtra")}
-                              className="!mb-0">
-                              {/* 快选与手输共用 simpleInputKey:点错后再次点击即可取消。 */}
-                              {quickPickKeys.length > 0 && (
-                                // ⚠ 滚动容器必须是 div,不是 Flex:Flex 是 flex
-                                // 容器,cap 高度时子项会被压缩而不是溢出滚动
-                                // (flex-shrink 默认 1),chips 会被挤变形。
-                                // 判据同 LiveTranslationResults / LanguageSelector:
-                                // maxHeight + overflowY:auto 的 div。
-                                <div style={{ maxHeight: 120, overflowY: "auto", overflowX: "hidden" }} className="mb-2">
-                                  {/* 标签独占一行、不跟 chips 抢宽度:19 语种里这个
-                                      标签在 328px rail 上能吃掉 60~240px(参照
-                                      bandGrid 标签列的实测量级),混排会让 chips 的
-                                      第一行被挤成半行。 */}
-                                  <Typography.Text type="secondary" style={{ display: "block", marginBottom: 4 }}>
-                                    <InfoCircleOutlined aria-hidden /> {tJson("quickPickKeys")}:
-                                  </Typography.Text>
-                                  <Flex wrap="wrap" gap="small" align="center">
-                                    {quickPickKeys.map((key) => {
-                                      // 判据是【输入框当前内容】而不是另开一个
-                                      // selected 数组:输入框才是唯一真相(用户可
-                                      // 手打),再存一份「已选」就是第二份真相,
-                                      // 两者会漂移(手打删掉一个字段后 chip 还高亮着)。
-                                      const alreadyPicked = selectedKeys.has(key);
-                                      return (
-                                        <Button
-                                          key={key}
-                                          size="small"
-                                          type={alreadyPicked ? "primary" : "default"}
-                                          aria-pressed={alreadyPicked}
-                                          onClick={() => {
-                                            const next = new Set(selectedKeys);
-                                            if (alreadyPicked) next.delete(key);
-                                            else next.add(key);
-                                            setSimpleInputKey([...next].join(","));
-                                          }}>
-                                          {key}
-                                        </Button>
-                                      );
-                                    })}
-                                  </Flex>
-                                </div>
-                              )}
-                              <Input
-                                value={simpleInputKey}
-                                onChange={(e) => setSimpleInputKey(e.target.value)}
-                                placeholder={`${t("example")}: nameEn,en,verseEn`}
-                                aria-label={tJson("keyToTranslate")}
-                              />
-                            </Form.Item>
-                          ) : (
-                            <KeyMappingInput keyMappings={keyMappings} setKeyMappings={setKeyMappings} suggestions={collectStringFieldNames(sourceText)} />
-                          )}
-                        </Section>
-                      )}
+                <ConfigProvider componentDisabled={isTranslating}>
+                  <Form layout="vertical" className="w-full">
+                    <Form.Item className="!mb-2">
+                      <Select
+                        value={translateMode}
+                        onChange={(mode) => {
+                          setTranslateMode(mode);
+                          clearResults();
+                        }}
+                        options={[
+                          { label: tJson("allKeys"), value: "allKeys" },
+                          { label: tJson("nodeKeys"), value: "nodeKeys" },
+                          { label: tJson("keyMapping"), value: "keyMapping" },
+                          { label: tJson("selectiveKey"), value: "selectiveKey" },
+                          { label: tJson("i18nMode"), value: "i18nMode" },
+                        ]}
+                        aria-label={t("translationMode")}
+                      />
+                    </Form.Item>
 
-                      {translateMode === "selectiveKey" && (
-                        <Section style={{ marginBottom: token.marginMD }}>
-                          <Text dir="ltr" style={{ display: "block", overflowWrap: "anywhere", marginBottom: token.marginXS }}>
-                            {`${t("example")}: {"item1": {"title": "Hello"}}`}
-                          </Text>
-                          {selectiveSuggestions && !selectiveSuggestions.supported && <Text type="warning" role="status">{selectiveStructureHint}</Text>}
-                          <Form.Item label={tJson("startKey")} htmlFor="json-selective-start" extra={tJson("StartKeyExtra")} validateStatus={selectiveSuggestions?.startMissing ? "warning" : undefined} help={selectiveSuggestions?.startMissing ? <span id="json-selective-start-hint">{tJson("selectiveStartMissing", { key: selectiveStartKey })}</span> : undefined} className="!mb-1">
-                            <JSONFieldInput id="json-selective-start" value={selectiveStartKey} onChange={setSelectiveStartKey} suggestions={selectiveSuggestions?.starts ?? []} placeholder={`${t("example")}: fetchError`} aria-label={tJson("startKey")} aria-describedby={selectiveSuggestions?.startMissing ? "json-selective-start-hint" : undefined} />
-                          </Form.Item>
-                          <Form.Item label={tJson("fieldToTranslate")} extra={tJson("fieldToTranslateExtra")} className="!mb-0">
-                            <JSONFieldInput value={selectiveField} onChange={setSelectiveField} suggestions={selectiveSuggestions?.fields ?? []} multiple placeholder={`${t("example")}: message`} aria-label={tJson("fieldToTranslate")} />
-                          </Form.Item>
-                        </Section>
-                      )}
+                    <Form.Item label={tJson("placeholderSyntax")} className={translateMode === "allKeys" ? "!mb-0" : "!mb-2"}>
+                      <Select<JsonPlaceholderMode>
+                        aria-label={tJson("placeholderSyntax")}
+                        value={activePlaceholderMode}
+                        disabled={isTranslating || isRetryingZip}
+                        onChange={(mode) => {
+                          setPlaceholderMode(mode);
+                          clearResults();
+                        }}
+                        options={[
+                          { label: tLanguages("auto"), value: "auto" },
+                          { label: "i18next", value: "i18next" },
+                          { label: tJson("placeholderOff"), value: "off" },
+                        ]}
+                      />
+                    </Form.Item>
 
-                      {translateMode === "nodeKeys" && (
-                        <Section style={{ marginBottom: token.marginMD }}>
-                          <Form.Item label={tJson("nodeToTranslate")} extra={`${tJson("nodeToTranslateExtra")} ${tJson("multiValueHint")}`} className="!mb-0">
-                            <JSONFieldInput
-                              value={nodeKeysPath}
-                              onChange={setNodeKeysPath}
-                              suggestions={nodeSuggestions}
-                              multiple
-                              placeholder={`${t("example")}: content,data.title`}
-                              aria-label={tJson("nodeToTranslate")}
+                    {/* Mode-specific configurations */}
+                    {translateMode === "keyMapping" && (
+                      <div className={styles.modeInnerBox}>
+                        <Flex component="label" className="cursor-pointer !mb-2" justify="space-between" align="center">
+                          <Text type="secondary">{tJson("keyMapping")}</Text>
+                          <Tooltip title={tJson("keyMappingTooltip")} placement="top">
+                            <Switch
+                              size="small"
+                              checked={showSimpleInput}
+                              onChange={setShowSimpleInput}
+                              checkedChildren={tJson("toggleKeyOriginal")}
+                              unCheckedChildren={tJson("toggleKeyMapping")}
+                              aria-label={tJson("keyMapping")}
+                            />
+                          </Tooltip>
+                        </Flex>
+
+                        {showSimpleInput ? (
+                          <Form.Item
+                            label={tJson("keyToTranslate")}
+                            extra={tJson("keyToTranslateExtra")}
+                            className="!mb-0">
+                            {quickPickKeys.length > 0 && (
+                              <div style={{ maxHeight: 120, overflowY: "auto", overflowX: "hidden" }} className="mb-2">
+                                <Typography.Text type="secondary" style={{ display: "block", marginBottom: 4 }}>
+                                  <InfoCircleOutlined aria-hidden /> {tJson("quickPickKeys")}:
+                                </Typography.Text>
+                                <Flex wrap="wrap" gap="small" align="center">
+                                  {quickPickKeys.map((key) => {
+                                    const alreadyPicked = selectedKeys.has(key);
+                                    return (
+                                      <Button
+                                        key={key}
+                                        size="small"
+                                        type={alreadyPicked ? "primary" : "default"}
+                                        aria-pressed={alreadyPicked}
+                                        onClick={() => {
+                                          const next = new Set(selectedKeys);
+                                          if (alreadyPicked) next.delete(key);
+                                          else next.add(key);
+                                          setSimpleInputKey([...next].join(","));
+                                        }}>
+                                        {key}
+                                      </Button>
+                                    );
+                                  })}
+                                </Flex>
+                              </div>
+                            )}
+                            <Input
+                              value={simpleInputKey}
+                              onChange={(e) => setSimpleInputKey(e.target.value)}
+                              placeholder={`${t("example")}: nameEn,en,verseEn`}
+                              aria-label={tJson("keyToTranslate")}
                             />
                           </Form.Item>
-                        </Section>
-                      )}
-
-                      {translateMode === "i18nMode" && (
-                        <Section style={{ marginBottom: token.marginMD }}>
-                          <Text type="secondary" style={{ display: "block", fontSize: token.fontSizeSM }}>
-                            {tJson("i18nModeExtra")}
-                          </Text>
-                          {/* 模式只认「每个键内带语言字段」的结构；最常见的
-                              {en:{…}} 分语言写法会报「找不到 en」—— 不给形状，
-                              用户会以为工具坏了。示例用字面量（不进翻译文件）。
-                              代码字面量必须钉住 LTR：RTL 界面下花括号是中性字符，
-                              跟着段落方向走会把示例排成看不懂的样子。 */}
-                          <Text
-                            type="secondary"
-                            dir="ltr"
-                            style={{ display: "block", direction: "ltr", textAlign: "left", fontFamily: "var(--font-mono)", fontSize: token.fontSizeSM }}>
-                            {`${t("example")}: {"key": {"en": "text", "zh": "文本"}}`}
-                          </Text>
-                        </Section>
-                      )}
-                    </Form>
-                    </ConfigProvider>
-                  ),
-                },
-                {
-                  key: "advanced",
-                  label: (
-                    <Space>
-                      <ControlOutlined aria-hidden />
-                      <Text strong>{t("advancedSettings")}</Text>
-                    </Space>
-                  ),
-                  children: (
-                    <AdvancedTranslationSettings
-                      disabled={isTranslating}
-                      customFileName={customFileName}
-                      setCustomFileName={setCustomFileName}
-                      removeChars={removeChars}
-                      setRemoveChars={setRemoveChars}
-                      retryCount={retryCount}
-                      setRetryCount={setRetryCount}
-                      requestTimeoutSec={requestTimeoutSec}
-                      setRequestTimeoutSec={setRequestTimeoutSec}
-                      useCache={useCache}
-                      setUseCache={setUseCache}>
-                      {/* Component-specific settings */}
-                      <Flex vertical gap="small">
-                        <Flex component="label" className="cursor-pointer" justify="space-between" align="center">
-                          <Tooltip title={t("directExportTooltip")}>
-                            <Text>{t("directExport")}</Text>
-                          </Tooltip>
-                          <Switch size="small" checked={directExport} onChange={setDirectExport} aria-label={t("directExport")} />
-                        </Flex>
-                        {/* i18nMode 把全部语种合并成一份产物，打包只会多一层壳。 */}
-                        {multiLanguageMode && translateMode !== "i18nMode" && (
-                          <ToggleRow label={t("zipMultiLanguage")} tooltip={t("zipMultiLanguageTooltip")}>
-                            <Switch size="small" checked={zipMultiLanguage} onChange={setZipMultiLanguage} disabled={isTranslating} aria-label={t("zipMultiLanguage")} />
-                          </ToggleRow>
+                        ) : (
+                          <KeyMappingInput keyMappings={keyMappings} setKeyMappings={setKeyMappings} suggestions={collectStringFieldNames(sourceText)} />
                         )}
-                      </Flex>
-                    </AdvancedTranslationSettings>
-                  ),
-                },
-              ]}
-            />
-          </Card>
-        </Col>
-      </Row>
+                      </div>
+                    )}
 
-      {/* Partial-failure panel: auto-retried once, still-failed lines kept originals */}
-      <TranslateFailurePanel count={failedCount} lines={failedLines} failedLangs={failedLangs} reason={failedReason} disabled={isTranslating} onRetry={() => runRetry(handleTranslate)} />
+                    {translateMode === "selectiveKey" && (
+                      <div className={styles.modeInnerBox}>
+                        <Text dir="ltr" style={{ display: "block", overflowWrap: "anywhere", marginBottom: token.marginXS }}>
+                          {`${t("example")}: {"item1": {"title": "Hello"}}`}
+                        </Text>
+                        {selectiveSuggestions && !selectiveSuggestions.supported && <Text type="warning" role="status">{selectiveStructureHint}</Text>}
+                        <Form.Item label={tJson("startKey")} htmlFor="json-selective-start" extra={tJson("StartKeyExtra")} validateStatus={selectiveSuggestions?.startMissing ? "warning" : undefined} help={selectiveSuggestions?.startMissing ? <span id="json-selective-start-hint">{tJson("selectiveStartMissing", { key: selectiveStartKey })}</span> : undefined} className="!mb-1">
+                          <JSONFieldInput id="json-selective-start" value={selectiveStartKey} onChange={setSelectiveStartKey} suggestions={selectiveSuggestions?.starts ?? []} placeholder={`${t("example")}: fetchError`} aria-label={tJson("startKey")} aria-describedby={selectiveSuggestions?.startMissing ? "json-selective-start-hint" : undefined} />
+                        </Form.Item>
+                        <Form.Item label={tJson("fieldToTranslate")} extra={tJson("fieldToTranslateExtra")} className="!mb-0">
+                          <JSONFieldInput value={selectiveField} onChange={setSelectiveField} suggestions={selectiveSuggestions?.fields ?? []} multiple placeholder={`${t("example")}: message`} aria-label={tJson("fieldToTranslate")} />
+                        </Form.Item>
+                      </div>
+                    )}
 
-      {/* Results Section */}
-      {!directExport && (translatedText || (multiLanguageMode && Object.keys(translationResults).length > 0)) && (
-        <div className="mt-6" ref={resultRef}>
-          {multiLanguageMode && translateMode !== "i18nMode"
-            ? renderMultiLanguageResults()
-            : translatedText && (
-                <ResultCard
-                  title={t("translationResult")}
-                  content={translatedText}
-                  stats={resultStats}
-                  onCopy={() => copyToClipboard(translatedText)}
-                  onCopyNode={() => copyToClipboard(stripJsonWrapper(translatedText))}
-                  copyNodeLabel={tJson("copyNode")}
-                  onExport={async () => {
-                    const fileName = await handleExportFile();
-                    message.success(t("fileExported", { fileName }));
-                  }}
-                />
-              )}
+                    {translateMode === "nodeKeys" && (
+                      <div className={styles.modeInnerBox}>
+                        <Form.Item label={tJson("nodeToTranslate")} extra={`${tJson("nodeToTranslateExtra")} ${tJson("multiValueHint")}`} className="!mb-0">
+                          <JSONFieldInput
+                            value={nodeKeysPath}
+                            onChange={setNodeKeysPath}
+                            suggestions={nodeSuggestions}
+                            multiple
+                            placeholder={`${t("example")}: content,data.title`}
+                            aria-label={tJson("nodeToTranslate")}
+                          />
+                        </Form.Item>
+                      </div>
+                    )}
+
+                    {translateMode === "i18nMode" && (
+                      <div className={styles.modeInnerBox}>
+                        <Text type="secondary" style={{ display: "block", fontSize: token.fontSizeSM }}>
+                          {tJson("i18nModeExtra")}
+                        </Text>
+                        <Text
+                          type="secondary"
+                          dir="ltr"
+                          style={{ display: "block", direction: "ltr", textAlign: "left", fontFamily: "var(--font-mono)", fontSize: token.fontSizeSM }}>
+                          {`${t("example")}: {"key": {"en": "text", "zh": "文本"}}`}
+                        </Text>
+                      </div>
+                    )}
+                  </Form>
+                </ConfigProvider>
+              </div>
+
+              <Collapse
+                ghost
+                size="small"
+                className={styles.advancedCollapse}
+                activeKey={advancedOpen ? ["advanced"] : []}
+                onChange={(keys) => setAdvancedOpen(Array.isArray(keys) ? keys.includes("advanced") : keys === "advanced")}
+                items={[
+                  {
+                    key: "advanced",
+                    label: (
+                      <Space>
+                        <ControlOutlined aria-hidden />
+                        <Text strong>{t("advancedSettings")}</Text>
+                      </Space>
+                    ),
+                    children: (
+                      <AdvancedTranslationSettings
+                        disabled={isTranslating}
+                        customFileName={customFileName}
+                        setCustomFileName={setCustomFileName}
+                        removeChars={removeChars}
+                        setRemoveChars={setRemoveChars}
+                        retryCount={retryCount}
+                        setRetryCount={setRetryCount}
+                        requestTimeoutSec={requestTimeoutSec}
+                        setRequestTimeoutSec={setRequestTimeoutSec}
+                        useCache={useCache}
+                        setUseCache={setUseCache}>
+                        <Flex vertical gap="small">
+                          <Flex component="label" className="cursor-pointer" justify="space-between" align="center">
+                            <Tooltip title={t("directExportTooltip")}>
+                              <Text>{t("directExport")}</Text>
+                            </Tooltip>
+                            <Switch size="small" checked={directExport} onChange={setDirectExport} aria-label={t("directExport")} />
+                          </Flex>
+                          {multiLanguageMode && translateMode !== "i18nMode" && (
+                            <ToggleRow label={t("zipMultiLanguage")} tooltip={t("zipMultiLanguageTooltip")}>
+                              <Switch size="small" checked={zipMultiLanguage} onChange={setZipMultiLanguage} disabled={isTranslating} aria-label={t("zipMultiLanguage")} />
+                            </ToggleRow>
+                          )}
+                        </Flex>
+                      </AdvancedTranslationSettings>
+                    ),
+                  },
+                ]}
+              />
+            </Card>
+          </div>
         </div>
-      )}
 
-      <MultiLanguageSettingsModal
-        open={multiLangModalOpen}
-        onClose={() => setMultiLangModalOpen(false)}
-        targetLanguages={targetLanguages}
-        setTargetLanguages={setTargetLanguages}
-        setMultiLanguageMode={setMultiLanguageMode}
-        sourceLanguage={sourceLanguage}
-      />
+        {/* Partial-failure panel: auto-retried once, still-failed lines kept originals */}
+        <TranslateFailurePanel count={failedCount} lines={failedLines} failedLangs={failedLangs} reason={failedReason} disabled={isTranslating || isRetryingZip} onRetry={() => runRetry(handleTranslate)} />
+
+        {/* Unified Results Section */}
+        {showResults && (translatedText || availableResultLangs.length > 0) && (
+          <div className={styles.resultSection} ref={resultRef}>
+            {availableResultLangs.length > 0 && activeResultLang ? (
+              <section className={styles.outputCard}>
+                <div className={styles.outputHeader}>
+                  <div className={styles.outputTitleGroup}>
+                    <span aria-hidden className={styles.accentDot} />
+                    <span className={styles.outputTitle}>{t("translationResult")}</span>
+                    <Tag className="font-mono" style={{ margin: 0 }}>{availableResultLangs.length}</Tag>
+                  </div>
+
+                  <div className={styles.outputActions}>
+                    <Button size="small" icon={<CopyOutlined aria-hidden />} onClick={() => copyToClipboard(translationResults[activeResultLang])}>
+                      {t("copy")}
+                    </Button>
+                    <Button size="small" icon={<CopyOutlined aria-hidden />} onClick={() => copyToClipboard(stripJsonWrapper(translationResults[activeResultLang]))}>
+                      {tJson("copyNode")}
+                    </Button>
+                    <Button
+                      size="small"
+                      type={pendingZip ? "primary" : "default"}
+                      icon={<DownloadOutlined aria-hidden />}
+                      onClick={async () => {
+                        const fileName = await handleExportFile(activeResultLang);
+                        message.success(t("fileExported", { fileName }));
+                      }}>
+                      {t("exportFile")}
+                    </Button>
+                    {!pendingZip && (
+                      <Button type="primary" size="small" icon={<ExportOutlined aria-hidden />} onClick={exportAllFiles}>
+                        {t("exportAllFile")}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                <div className={styles.langTabStrip} role="group" aria-label={t("targetLanguage")}>
+                  {availableResultLangs.map((langCode) => {
+                    const langLabel = sourceOptions.find((option) => option.value === langCode)?.label || langCode;
+                    const isActive = langCode === activeResultLang;
+                    return (
+                      <button
+                        type="button"
+                        key={langCode}
+                        className={`${styles.langTab} ${isActive ? styles.langTabActive : ""}`}
+                        aria-pressed={isActive}
+                        onClick={() => setSelectedResultLang(langCode)}>
+                        {langLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className={styles.outputBody}>
+                  {availableResultLangs.map((langCode) => {
+                    const langLabel = sourceOptions.find((option) => option.value === langCode)?.label || langCode;
+                    return (
+                      <div key={langCode} style={{ display: langCode === activeResultLang ? undefined : "none" }}>
+                        <TextArea
+                          value={translationResults[langCode]}
+                          rows={10}
+                          readOnly
+                          aria-label={`${t("translationResult")} - ${langLabel}`}
+                          className={styles.rawTextarea}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : translatedText ? (
+              <section className={styles.outputCard}>
+                <div className={styles.outputHeader}>
+                  <div className={styles.outputTitleGroup}>
+                    <span aria-hidden className={styles.accentDot} />
+                    <span className={styles.outputTitle}>{t("translationResult")}</span>
+                  </div>
+
+                  <div className={styles.outputActions}>
+                    <Button size="small" icon={<CopyOutlined aria-hidden />} onClick={() => copyToClipboard(translatedText)}>
+                      {t("copy")}
+                    </Button>
+                    <Button size="small" icon={<CopyOutlined aria-hidden />} onClick={() => copyToClipboard(stripJsonWrapper(translatedText))}>
+                      {tJson("copyNode")}
+                    </Button>
+                    <Button
+                      type={!multiLanguageMode || pendingZip ? "primary" : "default"}
+                      size="small"
+                      icon={<DownloadOutlined aria-hidden />}
+                      onClick={async () => {
+                        const fileName = await handleExportFile();
+                        message.success(t("fileExported", { fileName }));
+                      }}>
+                      {t("exportFile")}
+                    </Button>
+                    {!pendingZip && multiLanguageMode && Object.keys(translationResults).length > 0 && (
+                      <Button type="primary" size="small" icon={<ExportOutlined aria-hidden />} onClick={exportAllFiles}>
+                        {t("exportAllFile")}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                <div className={styles.outputBody}>
+                  <TextArea
+                    value={resultStats.isTooLong ? resultStats.displayText : translatedText}
+                    rows={10}
+                    readOnly
+                    aria-label={t("translationResult")}
+                    className={styles.rawTextarea}
+                  />
+                  <StatsFooter charCount={resultStats.charCount} lineCount={resultStats.lineCount} isReadOnly={resultStats.isTooLong} />
+                </div>
+              </section>
+            ) : null}
+          </div>
+        )}
+      </div>
+
+      {multiLangModalOpen && (
+        <MultiLanguageSettingsModal
+          open={multiLangModalOpen}
+          onClose={() => setMultiLangModalOpen(false)}
+          targetLanguages={targetLanguages}
+          setTargetLanguages={setTargetLanguages}
+          setMultiLanguageMode={setMultiLanguageMode}
+          sourceLanguage={sourceLanguage}
+        />
+      )}
     </Spin>
   );
 };

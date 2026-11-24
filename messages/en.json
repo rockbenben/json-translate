@@ -15,7 +15,7 @@
     "presetEmptyHint": "No glossary yet — click + to create",
     "presetNew": "New glossary",
     "presetRename": "Rename",
-    "presetDelete": "Delete",
+    "presetDelete": "Delete glossary",
     "presetDeleteConfirm": "Delete this glossary?",
     "presetNamePlaceholder": "Glossary name (e.g. a show)",
     "edit": "Edit terms",
@@ -50,14 +50,27 @@
     "ignoredSourceLangCodes": "Ignored target language codes identical to the source language: {codes}",
     "partialExportFailed": "Failed to export some languages: {items}",
     "userGuide": "User guide",
-    "apiKeyPrivacy": "Saved in this browser only — never synced to a server.",
+    "apiKeyPrivacy": "Saved in this browser and sent with requests to the selected service. If a built-in proxy or custom relay is used, it also receives the key and text.",
     "dragAndDropText": "Click or drag file here to upload",
+    "dropFilesHere": "Drop files here",
+    "uploadFile": "Upload",
     "supportedFormats": "Supported formats:",
+    "unsupportedFileFormat": "Unsupported file format: {files} (supported: {formats})",
     "configuration": "Configuration",
     "operation": "Operation",
     "optional": "Optional",
     "pleaseWait": "Please wait...",
-    "pasteUploadContent": "Or type/paste text here",
+    "batchProcessing": "Processing {current}/{total}: {fileName}",
+    "batchResult": "Batch complete. {exported} of {total} files output.",
+    "browserDownloadRequested": "Sent to the browser for download: {fileName}",
+    "emptyResult": "Processing complete. The result is empty.",
+    "loadExample": "Load example",
+    "fileEncoding": "File encoding",
+    "resetDefaults": "Reset defaults",
+    "selectPreset": "Select preset",
+    "lineCount": "{count} lines",
+    "apiKey": "API Key",
+    "pasteUploadContent": "Type or paste text, or drag and drop files here",
     "example": "Example",
     "sourceLanguage": "Source language",
     "targetLanguage": "Target language",
@@ -117,7 +130,7 @@
     "sameLanguageTarget": "Source and target languages are the same; automatically adjusted the target to",
     "sameLanguageSource": "Source and target languages are the same; automatically adjusted the source to",
     "enterApiKey": "Enter API key or switch to Free API.",
-    "enterApiUrl": "Please configure the API URL in 'More provider settings'.",
+    "enterApiUrl": "Please configure the API URL in 'Translation service settings'.",
     "serviceUnavailable": "{service} is temporarily unreachable — check your network and the service address, try again later, or switch to a different translation service.",
     "serviceUnavailableSwitched": "{service} is temporarily unreachable — switched automatically to {fallback}. Check it and switch back in settings if you want to keep using it.",
     "noFileUploaded": "Please upload a file to process first.",
@@ -125,7 +138,6 @@
     "noSourceText": "Please enter or paste text content.",
     "textExtracted": "Text extracted, ",
     "sourceArea": "Input area",
-    "resultArea": "Result area",
     "translationMode": "Translation mode",
     "textProcessed": "Processing complete",
     "updateCount": "Updated entries",
@@ -141,6 +153,9 @@
     "replaceText": "Replace text",
     "generateJson": "Generate JSON",
     "exportSettingTooltip": "Export configuration to file",
+    "exportSettingsShare": "Export shareable settings",
+    "exportSettingsBackup": "Back up with credentials",
+    "exportSettingsBackupWarning": "This file contains API keys and connection settings in plain text. Keep it private.",
     "importSettingTooltip": "Import configuration from file",
     "exportSettingSuccess": "Settings exported",
     "exportSettingError": "Export failed, please retry",
@@ -191,7 +206,7 @@
     "apiStatusFailed": "Connection failed",
     "apiStatusTimeout": "Connection timed out",
     "testConnection": "Test connection",
-    "moreProviderSettings": "More provider settings",
+    "translationServiceSettings": "Translation service settings",
     "networkUnavailable": "Translation service is temporarily unreachable — could be a network issue or the service is having a hiccup. Please try again later, or switch to a different translation service.",
     "translationTimeout": "Translation request timed out — could be a slow network or the service is taking too long to respond. Please try again later, or switch to a different translation service.",
     "translationTimeoutLocal": "Local model translation timed out. Common causes: concurrency higher than your local server's parallel slots, so requests queue there until they time out; or the model stuck in a repeat loop (usually a wrong source language). Lower this service's \"Call parameters → Concurrent lines\", or raise \"Advanced settings → Timeout\", and make sure the selected source language matches the actual text.",
@@ -221,14 +236,12 @@
     "errorHint429": "Rate limit exceeded, please retry later",
     "errorHint456": "Translation quota exhausted for this billing period",
     "errorHint5xx": "Server error, please retry later",
-    "errorHintRelay": "Network error (possibly CORS) — enable \"API relay\" under \"More provider settings\"",
-    "errorHintRelay403": "The API returned 403 Forbidden — enable \"API relay\" under \"More provider settings\"",
+    "errorHintRelay": "Network error (possibly CORS) — enable \"API relay\" under \"Translation service settings\"",
+    "errorHintRelay403": "The API returned 403 Forbidden — enable \"API relay\" under \"Translation service settings\"",
     "errorHintCors": "Can't reach this endpoint — check the address, and make sure the service allows cross-origin requests (CORS). Self-hosted gateways and local models have to enable it themselves, or use your own API relay",
     "errorHintGeminiKey": "Cannot reach Gemini: check your network first (some networks cannot reach Google services directly). If the network is fine, Google has been rejecting unrestricted API keys since June 19, 2026 — regenerate your key in AI Studio (restricted by default) or add a Gemini API restriction to the old key in Google Cloud Console",
     "rateLimitCooldown": "Rate limited — pausing briefly, will retry automatically",
     "faqHeading": "FAQ",
-    "homeIndexEyebrow": "Index",
-    "homeCategoryEyebrow": "{n} categories",
     "openNavigation": "Open navigation",
     "goHome": "Go to homepage",
     "primaryNav": "Primary navigation",
@@ -240,7 +253,24 @@
     "selectLanguage": "Select language",
     "noMatchFound": "No match",
     "backToTop": "Back to top",
-    "exportOptions": "Export options"
+    "exportOptions": "Export options",
+    "searchToolsPlaceholder": "Search tools or formats (SRT, Markdown, JSON)...",
+    "quickJump": "Quick jump",
+    "recentTools": "Recently used",
+    "pinnedTools": "Pinned",
+    "pinTool": "Pin tool",
+    "unpinTool": "Unpin tool",
+    "featuredTranslation": "AI Translation",
+    "trustOpenSource": "Free & open source",
+    "trustLocalFirst": "Local browser processing",
+    "trustMultiEngine": "30+ AI engines",
+    "footerTagline": "Free & open source · Processing runs locally in your browser",
+    "commandPaletteHint": "↑↓ Navigate · Enter Open · Esc Close",
+    "progressProbing": "Checking connection…",
+    "progressRateLimited": "Rate limited, pausing…",
+    "resumeTranslation": "Resume translation",
+    "retranslate": "Translate again",
+    "batchFilesExported": "{count} files exported"
   },
   "JSON": {
     "selectiveStructureHint": "This structure is not supported in this mode. It requires entry name → object → text fields. For flat language files, use “{allMode}”; for arrays or deeper nesting, use “{fieldMode}” or “{nodeMode}”.",
@@ -261,7 +291,15 @@
     "notAnArray": "This tool needs a JSON array; the top level is not an array.",
     "invalidPathKey": "Invalid path or key",
     "nonStringMatch": "Matched nodes are not string values; nothing was modified",
+    "zipExportPending": "ZIP export failed. Translations were kept.",
+    "retryZipExport": "Retry ZIP export",
+    "placeholderSyntax": "Placeholder syntax",
+    "placeholderOff": "Off",
+    "placeholderChanged": "The translation changed or removed placeholders",
+    "invalidIcuSource": "The source contains invalid ICU plural or select syntax. The original text was kept.",
+    "unsafeJsonNumber": "This JSON number would change when exported",
     "bigIntPrecision": "Integers beyond the safe range detected; the output may lose precision",
+    "roundedJsonNumber": "High-precision decimals detected; values may be rounded when exported",
     "invalidOutputKey": "Invalid target field (target field must already exist)",
     "invalidInputKey": "Invalid source field",
     "inputKey": "Source field",
@@ -270,6 +308,9 @@
     "outputKeyExample": "e.g. ar.prompt",
     "deleteMapping": "Delete mapping",
     "addMapping": "Add mapping",
+    "mappingMissingTargets": "{count, plural, one {Skipped # item because its target field was missing.} other {Skipped # items because their target fields were missing.}}",
+    "mappingTargetType": "Mapping targets must contain a string or null",
+    "mappingTargetConflict": "Multiple sources map to the same target",
     "inputOutputKeyMissing": "Source and target fields cannot be empty",
     "fieldNameMissing": "The matching and update field names cannot be empty.",
     "keyToTranslate": "Fields to translate",
@@ -295,7 +336,6 @@
     "resetCache": "Clear cache",
     "resetCacheSuccess": "Translation cache cleared",
     "resetCacheFail": "Failed to clear translation cache",
-    "resetConfig": "Reset defaults",
     "testConfig": "Test API",
     "testConfigTooltip": "Verify current API configuration",
     "testConfigSuccess": "API config valid",
@@ -331,7 +371,7 @@
     "delayTime": "Delay time",
     "delayTimeExtra": "Wait time between consecutive requests. Increase it when you keep hitting rate limits",
     "useRelay": "API relay",
-    "useRelayTooltip": "Enable API relay if you encounter CORS or 403 errors. Requests then travel through the relay on the way to the provider — it forwards without storing anything.",
+    "useRelayTooltip": "When enabled, the translation request goes through the relay before reaching the provider.",
     "useRelayCustomUrl": "Custom endpoint in use: the built-in public relay only forwards endpoints it declares, so this address is never sent there — requests go direct. To relay a custom endpoint, turn this on and enter your own relay address below.",
     "useRelayLocalOnly": "Local or private-network address: only this computer can reach it, so a relay can never help — the switch has no effect on this endpoint.",
     "relayBase": "Relay address",
@@ -340,7 +380,6 @@
     "reasoningEffort": "Reasoning effort",
     "reasoningEffortExtra": "Off disables thinking (default); enabling is usually more accurate but slower and uses more tokens. Custom models also offer Auto = follow the model's built-in default (use only if Off triggers an API error).",
     "reasoningEffortNoOff": "This provider does not support turning reasoning off — Min sends its lowest level, which still reasons and still bills. Higher levels are usually more accurate but slower and costlier. Custom models also offer Auto = follow the model's own default.",
-    "presetSelect": "Select preset",
     "presetSave": "Save as new preset",
     "presetDelete": "Delete current preset",
     "presetNamePlaceholder": "Preset name (e.g. subtitles / technical docs)",
@@ -363,9 +402,12 @@
     "globalPrompts": "LLM prompts (global)",
     "globalPromptsExtra": "All LLM services share these prompts; switching services will not reset them",
     "credentialsGroup": "Credentials",
-    "modelGroup": "Model",
     "callParamsGroup": "Call parameters",
-    "temperature": "Temperature"
+    "temperature": "Temperature",
+    "serviceConfigTab": "Service config",
+    "searchProviders": "Search providers...",
+    "filterAll": "All",
+    "noMatchingProviders": "No matching providers"
   },
   "tools": {
     "subtitleTranslator": {
@@ -379,12 +421,8 @@
       "metaDescription": "JSON i18n translator, 30+ AI engines (DeepSeek, Claude, GPT, DeepL). Modes: global, JSONPath, key, multi-target, aggregation.",
       "faq": [
         {
-          "q": "Which translation engines and file sizes does this JSON translator support?",
-          "a": "Browser-side JSON i18n translator: source never leaves your machine, API key stays in localStorage. Supports 30+ engines: Google free tier (zero config), DeepSeek, Claude, GPT, Gemini, DeepL, Azure, Qwen-MT, plus any OpenAI-compatible endpoint (Ollama / LM Studio / vLLM self-hosted). Five translate modes: all keys, specified-node (JSONPath), selected fields only, one field per entry, and i18n multi-language merge. IndexedDB cache gives incremental builds — only changed keys re-call the API."
-        },
-        {
-          "q": "Should I use machine translation or AI/LLM for translating JSON? How do I choose?",
-          "a": "Pick by JSON value length: short → MT, long → AI/LLM. For short UI strings (button labels, menu items, error messages) machine translation works — Google free tier costs nothing (5000 chars/call limit), DeepL and Azure Translate handle European languages well. For longer text (product descriptions, tutorials) use AI/LLM: DeepSeek is the value pick, GPT-5.4 Mini works as fallback; Claude Sonnet handles terminology most reliably — add a glossary in the System Prompt to lock brand names, SKUs, and API terms. Engine configs are shared with [Subtitle Translator](../subtitle-translator) and [Markdown Translator](../md-translator)."
+          "q": "Can I translate only JSON values and keep the keys and nesting?",
+          "a": "No. The tool only translates values — keys, nesting hierarchy, and array structures are fully preserved. Translated files work directly in React, Vue, and other frontend i18n frameworks."
         },
         {
           "q": "Does it support next-intl, i18next, vue-i18n, and react-intl JSON formats?",
@@ -399,16 +437,16 @@
           "a": "'Specified Nodes' mode accepts standard JSONPath expressions: `$.products[*].name` translates every product's name field, `$..title` recursively translates all title fields; multiple paths are comma-separated. Combined with the advanced mapping mode of 'Translate selected fields only', you can also write translation results to new fields (e.g. `name` → `name_zh`) while preserving the original. Caveat: key names containing dots (.) are misread as nested paths — best avoided."
         },
         {
-          "q": "Will JSON keys and nesting structure break after translation?",
-          "a": "No. The tool only translates values — keys, nesting hierarchy, and array structures are fully preserved. Translated files work directly in React, Vue, and other frontend i18n frameworks."
+          "q": "Which translation engines and file sizes does this JSON translator support?",
+          "a": "Browser-based JSON i18n translator. Supports 30+ engines: Google free tier (zero config), DeepSeek, Claude, GPT, Gemini, DeepL, Azure, Qwen-MT, plus any OpenAI-compatible endpoint (Ollama / LM Studio / vLLM self-hosted). Five translate modes: all keys, specified-node (JSONPath), selected fields only, one field per entry, and i18n multi-language merge. IndexedDB cache gives incremental builds — only changed keys re-call the API."
         },
         {
           "q": "What if I need to translate Markdown or subtitle files instead of i18n JSON?",
-          "a": "For Markdown documents (.md, .mdx), use [Markdown Translator](../md-translator) — preserves code blocks, LaTeX formulas, and Front Matter metadata. For subtitle files (SRT/ASS/VTT/SBV/LRC), use [Subtitle Translator](../subtitle-translator) — preserves timecodes and ASS style tags. All three translation tools share the same engine configurations and translation cache, so switching between them requires no re-setup."
+          "a": "For Markdown documents (.md, .markdown), use [Markdown Translator](../md-translator) — preserves code blocks, LaTeX formulas, and Front Matter metadata. For subtitle files (SRT/ASS/VTT/SBV/LRC), use [Subtitle Translator](../subtitle-translator) — preserves timecodes and ASS style tags. All three translation tools share the same engine configurations and translation cache, so switching between them requires no re-setup."
         },
         {
-          "q": "Are JSON contents uploaded to your server? Is privacy safe for large files?",
-          "a": "Fully client-side: JSON reading, parsing, and translation requests all happen in your browser — original content never touches our servers. LLM engine requests go directly from your browser to your configured API endpoint (OpenAI, DeepSeek, etc.), and API keys are stored only in local browser storage. Translation cache uses browser IndexedDB and supports incremental updates across builds — only changed keys trigger new API calls, saving cost."
+          "q": "Where does my data go when I translate JSON?",
+          "a": "Your browser reads and parses the JSON file and caches translations in IndexedDB. Direct requests send the text to the service endpoint. DeepL and NVIDIA use an EdgeOne proxy by default on the static site, or the same-site API when it is enabled. DeepLX uses a third-party proxy by default. Supported LLM services can use a built-in or custom relay depending on their settings. Any required API key is sent with the request, including through a proxy or relay when used."
         }
       ],
       "features": [
@@ -442,7 +480,7 @@
     },
     "dataBatch": {
       "title": "Batch Data Processor",
-      "description": "Excel batch data processing — dedup, column extraction, text merge, custom rules chained in sequence"
+      "description": "Paste table data to deduplicate by the first two columns and extract the third. When the second column is Approved, the third column is also used to identify duplicates."
     },
     "textJoiner": {
       "title": "Text Joiner",
@@ -482,7 +520,7 @@
     },
     "dataParserImgPrompt": {
       "title": "IMGPrompt Data Gen",
-      "description": "Batch generate IMGPrompt JSON data"
+      "description": "Batch generate and preview IMGPrompt JSON tag libraries"
     },
     "textDiff": {
       "title": "Text Diff",
@@ -512,7 +550,7 @@
     "title": "ToolsByAI | Free Open Source AI Translation & Data Tools",
     "description": "ToolsByAI: 20 free open-source tools for subtitle, Markdown, JSON i18n translation and text/JSON batch processing. 30+ AI engines.",
     "homeTitle": "ToolsByAI Toolset",
-    "homeDescription": "20 tools for translation, text, JSON, and data conversion. Boost efficiency for developers and creators.",
+    "homeDescription": "Work through text and files in batches, saving time on line-by-line edits and repeated copying and pasting.",
     "ogTitle": "ToolsByAI | Free Open Source AI Translation & Data Tools",
     "ogDescription": "ToolsByAI: 20 free open-source tools for subtitle, Markdown, JSON i18n translation and text/JSON batch processing. 30+ AI engines."
   },
@@ -677,7 +715,6 @@
   },
   "NotFound": {
     "title": "Page not found",
-    "description": "The page you visited doesn't exist or has been moved.",
-    "goHome": "Back to home"
+    "description": "The page you visited doesn't exist or has been moved."
   }
 }

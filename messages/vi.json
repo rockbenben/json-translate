@@ -15,7 +15,7 @@
     "presetEmptyHint": "Chưa có bảng thuật ngữ — nhấn + để tạo",
     "presetNew": "Bảng thuật ngữ mới",
     "presetRename": "Đổi tên",
-    "presetDelete": "Xóa",
+    "presetDelete": "Xóa bảng thuật ngữ",
     "presetDeleteConfirm": "Xóa bảng thuật ngữ này?",
     "presetNamePlaceholder": "Tên bảng thuật ngữ (ví dụ: tên bộ phim)",
     "edit": "Chỉnh sửa thuật ngữ",
@@ -50,14 +50,27 @@
     "ignoredSourceLangCodes": "Đã bỏ qua các mã ngôn ngữ đích trùng với ngôn ngữ nguồn: {codes}",
     "partialExportFailed": "Xuất một số ngôn ngữ thất bại: {items}",
     "userGuide": "Hướng Dẫn Sử Dụng",
-    "apiKeyPrivacy": "Chỉ được lưu trong trình duyệt này, không bao giờ đồng bộ lên máy chủ.",
+    "apiKeyPrivacy": "Khóa được lưu trong trình duyệt này và gửi đến dịch vụ đã chọn. Nếu dùng máy chủ trung chuyển, máy chủ đó cũng nhận khóa và văn bản.",
     "dragAndDropText": "Nhấp hoặc kéo tệp vào đây để tải lên",
+    "dropFilesHere": "Thả tệp vào đây",
+    "uploadFile": "Tải lên",
     "supportedFormats": "Định dạng hỗ trợ:",
+    "unsupportedFileFormat": "Định dạng tệp không được hỗ trợ: {files} (định dạng hỗ trợ: {formats})",
     "configuration": "Cấu hình",
     "operation": "Thao tác",
     "optional": "Tùy chọn",
     "pleaseWait": "Vui lòng đợi...",
-    "pasteUploadContent": "Hoặc nhập/dán văn bản vào đây",
+    "batchProcessing": "Đang xử lý {current}/{total}: {fileName}",
+    "batchResult": "Đã xử lý xong lô. Đã xuất {exported}/{total} tệp.",
+    "browserDownloadRequested": "Đã gửi tới trình duyệt để tải xuống: {fileName}",
+    "emptyResult": "Đã xử lý xong. Kết quả trống.",
+    "loadExample": "Tải ví dụ",
+    "fileEncoding": "Bảng mã tệp",
+    "resetDefaults": "Khôi phục mặc định",
+    "selectPreset": "Chọn cài đặt sẵn",
+    "lineCount": "{count} dòng",
+    "apiKey": "Khóa API",
+    "pasteUploadContent": "Nhập hoặc dán văn bản, hoặc kéo thả tệp vào đây",
     "example": "Ví dụ",
     "sourceLanguage": "Ngôn ngữ nguồn",
     "targetLanguage": "Ngôn ngữ đích",
@@ -113,7 +126,7 @@
     "sameLanguageTarget": "Ngôn ngữ nguồn và đích giống nhau; đích tự động điều chỉnh thành",
     "sameLanguageSource": "Ngôn ngữ nguồn và đích giống nhau; nguồn tự động điều chỉnh thành",
     "enterApiKey": "Nhập khóa API hoặc chuyển sang API Miễn phí.",
-    "enterApiUrl": "Vui lòng cấu hình URL API trong \"Thêm cài đặt Provider\".",
+    "enterApiUrl": "Vui lòng cấu hình URL API trong \"Cài đặt dịch vụ dịch thuật\".",
     "serviceUnavailable": "Tạm thời không thể kết nối {service} — hãy kiểm tra mạng và địa chỉ dịch vụ, thử lại sau hoặc chuyển sang dịch vụ dịch khác.",
     "serviceUnavailableSwitched": "Tạm thời không thể kết nối {service} — đã tự động chuyển sang {fallback}. Hãy kiểm tra rồi chọn lại trong cài đặt nếu bạn muốn tiếp tục dùng.",
     "noFileUploaded": "Vui lòng tải tệp lên trước.",
@@ -121,13 +134,15 @@
     "noSourceText": "Vui lòng nhập hoặc dán văn bản.",
     "textExtracted": "Đã trích xuất văn bản, ",
     "sourceArea": "Khu vực đầu vào",
-    "resultArea": "Khu vực kết quả",
     "translationMode": "Chế độ dịch",
     "textProcessed": "Xử lý hoàn tất",
     "updateCount": "Mục đã cập nhật",
     "startProcess": "Bắt đầu",
     "result": "Kết quả",
     "exportSettingTooltip": "Xuất cấu hình ra tệp",
+    "exportSettingsShare": "Xuất cài đặt để chia sẻ",
+    "exportSettingsBackup": "Sao lưu kèm thông tin xác thực",
+    "exportSettingsBackupWarning": "Tệp này chứa khóa API và cài đặt kết nối dưới dạng văn bản thuần. Hãy giữ tệp ở nơi riêng tư.",
     "importSettingTooltip": "Nhập cấu hình từ tệp",
     "exportSettingSuccess": "Đã xuất cài đặt",
     "exportSettingError": "Xuất thất bại, vui lòng thử lại",
@@ -178,7 +193,7 @@
     "apiStatusFailed": "Kết nối thất bại",
     "apiStatusTimeout": "Hết thời gian kết nối",
     "testConnection": "Kiểm tra kết nối",
-    "moreProviderSettings": "Thêm cài đặt Provider",
+    "translationServiceSettings": "Cài đặt dịch vụ dịch thuật",
     "format": "Định dạng",
     "formatTooltip": "Định dạng: xóa dòng trống và khoảng trắng đầu/cuối",
     "resultToSource": "Kết quả ➔ Nguồn",
@@ -221,14 +236,12 @@
     "errorHint429": "Vượt quá giới hạn yêu cầu, vui lòng thử lại sau",
     "errorHint456": "Đã hết hạn mức dịch của kỳ này",
     "errorHint5xx": "Lỗi máy chủ, vui lòng thử lại sau",
-    "errorHintRelay": "Lỗi mạng (có thể do CORS) — hãy bật \"Chuyển tiếp API\" trong \"Thêm cài đặt Provider\"",
-    "errorHintRelay403": "API trả về 403 Forbidden — hãy bật \"Chuyển tiếp API\" trong \"Thêm cài đặt Provider\"",
+    "errorHintRelay": "Lỗi mạng (có thể do CORS) — hãy bật \"Chuyển tiếp API\" trong \"Cài đặt dịch vụ dịch thuật\"",
+    "errorHintRelay403": "API trả về 403 Forbidden — hãy bật \"Chuyển tiếp API\" trong \"Cài đặt dịch vụ dịch thuật\"",
     "errorHintCors": "Không thể kết nối tới địa chỉ này — hãy kiểm tra địa chỉ và xem dịch vụ có cho phép yêu cầu khác nguồn (CORS) hay không. Cổng tự dựng và mô hình cục bộ phải tự bật, hoặc dùng Chuyển tiếp API của riêng bạn",
     "errorHintGeminiKey": "Không thể kết nối Gemini: hãy kiểm tra mạng trước (một số mạng không thể truy cập trực tiếp dịch vụ Google). Nếu mạng bình thường, từ 19/06/2026 Google từ chối các API key không giới hạn — hãy tạo lại key trong AI Studio (mặc định đã giới hạn) hoặc thêm giới hạn Gemini API cho key cũ trong Google Cloud Console",
     "rateLimitCooldown": "Đạt giới hạn yêu cầu — tạm dừng một lát rồi tự động thử lại",
     "faqHeading": "Câu hỏi thường gặp",
-    "homeIndexEyebrow": "Mục lục",
-    "homeCategoryEyebrow": "{n} danh mục",
     "openNavigation": "Mở điều hướng",
     "goHome": "Về trang chủ",
     "primaryNav": "Điều hướng chính",
@@ -240,7 +253,24 @@
     "selectLanguage": "Chọn ngôn ngữ",
     "noMatchFound": "Không có kết quả",
     "backToTop": "Lên đầu trang",
-    "exportOptions": "Tùy chọn xuất"
+    "exportOptions": "Tùy chọn xuất",
+    "searchToolsPlaceholder": "Tìm công cụ hoặc định dạng (SRT, Markdown, JSON)...",
+    "quickJump": "Chuyển nhanh",
+    "recentTools": "Dùng gần đây",
+    "pinnedTools": "Đã ghim",
+    "pinTool": "Ghim công cụ",
+    "unpinTool": "Bỏ ghim",
+    "featuredTranslation": "Dịch thuật bằng AI",
+    "trustOpenSource": "Miễn phí & mã nguồn mở",
+    "trustLocalFirst": "Xử lý cục bộ trên trình duyệt",
+    "trustMultiEngine": "30+ mô hình AI",
+    "footerTagline": "Miễn phí & mã nguồn mở · Mọi xử lý diễn ra cục bộ trên trình duyệt",
+    "commandPaletteHint": "↑↓ Chọn · Enter Mở · Esc Đóng",
+    "progressProbing": "Đang kiểm tra kết nối…",
+    "progressRateLimited": "Đạt giới hạn tốc độ, đang tạm dừng…",
+    "resumeTranslation": "Tiếp tục dịch",
+    "retranslate": "Dịch lại",
+    "batchFilesExported": "Đã xuất {count} tệp"
   },
   "JSON": {
     "selectiveStructureHint": "Chế độ này không hỗ trợ cấu trúc hiện tại. Cần có: tên mục → đối tượng → trường văn bản. Với tệp ngôn ngữ phẳng, dùng “{allMode}”; với mảng hoặc cấu trúc lồng sâu hơn, dùng “{fieldMode}” hoặc “{nodeMode}”.",
@@ -261,7 +291,15 @@
     "notAnArray": "Công cụ này cần một mảng JSON; cấp cao nhất không phải là mảng.",
     "invalidPathKey": "Đường dẫn hoặc khóa không hợp lệ",
     "nonStringMatch": "Các nút khớp không phải là chuỗi; không có gì được sửa đổi",
+    "zipExportPending": "Không thể xuất tệp ZIP. Bản dịch đã được giữ lại.",
+    "retryZipExport": "Thử xuất ZIP lại",
+    "placeholderSyntax": "Cú pháp trình giữ chỗ",
+    "placeholderOff": "Tắt",
+    "placeholderChanged": "Bản dịch đã thay đổi hoặc làm mất biến giữ chỗ",
+    "invalidIcuSource": "Văn bản nguồn chứa cú pháp số nhiều hoặc lựa chọn ICU không hợp lệ. Văn bản gốc đã được giữ lại.",
+    "unsafeJsonNumber": "Số JSON này sẽ thay đổi giá trị khi xuất",
     "bigIntPrecision": "Phát hiện số nguyên vượt phạm vi an toàn; kết quả có thể mất độ chính xác",
+    "roundedJsonNumber": "Phát hiện số thập phân có độ chính xác cao; giá trị có thể bị làm tròn khi xuất",
     "invalidOutputKey": "Trường đích không hợp lệ (trường đích phải tồn tại từ trước)",
     "invalidInputKey": "Trường nguồn không hợp lệ",
     "inputKey": "Trường nguồn",
@@ -270,6 +308,9 @@
     "outputKeyExample": "ví dụ: ar.prompt",
     "deleteMapping": "Xóa ánh xạ",
     "addMapping": "Thêm ánh xạ",
+    "mappingMissingTargets": "Đã bỏ qua {count} mục vì thiếu trường đích.",
+    "mappingTargetType": "Trường đích phải chứa chuỗi hoặc null",
+    "mappingTargetConflict": "Nhiều nguồn được ánh xạ vào cùng một đích",
     "inputOutputKeyMissing": "Trường nguồn và trường đích không được để trống",
     "fieldNameMissing": "Tên trường khớp và trường cập nhật không được để trống.",
     "keyToTranslate": "Các trường cần dịch",
@@ -295,7 +336,6 @@
     "resetCache": "Xóa bộ nhớ đệm",
     "resetCacheSuccess": "Đã xóa bộ nhớ đệm bản dịch",
     "resetCacheFail": "Không thể xóa bộ nhớ đệm bản dịch",
-    "resetConfig": "Khôi phục mặc định",
     "testConfig": "Kiểm tra API",
     "testConfigTooltip": "Xác minh cấu hình API hiện tại",
     "testConfigSuccess": "Cấu hình API hợp lệ",
@@ -331,7 +371,7 @@
     "delayTime": "Độ trễ",
     "delayTimeExtra": "Thời gian chờ giữa hai yêu cầu liên tiếp. Tăng lên khi thường xuyên bị giới hạn tốc độ",
     "useRelay": "Chuyển tiếp API",
-    "useRelayTooltip": "Bật bộ chuyển tiếp API nếu bạn gặp lỗi CORS hoặc 403. Khi đó yêu cầu đi qua bộ chuyển tiếp tới nhà cung cấp; nó chỉ chuyển tiếp mà không lưu gì.",
+    "useRelayTooltip": "Khi bật, yêu cầu dịch sẽ đi qua máy chủ trung chuyển trước khi đến nhà cung cấp.",
     "useRelayCustomUrl": "Đang dùng endpoint tùy chỉnh: trạm trung chuyển công cộng tích hợp chỉ chuyển tiếp các địa chỉ mà nó khai báo, nên địa chỉ này không bao giờ được gửi đến đó — yêu cầu đi thẳng. Để đi qua trung chuyển, hãy bật công tắc và nhập địa chỉ trung chuyển của riêng bạn bên dưới.",
     "useRelayLocalOnly": "Địa chỉ cục bộ hoặc mạng riêng: chỉ máy này truy cập được, trạm trung chuyển không tới được — công tắc không có tác dụng với endpoint này.",
     "relayBase": "Địa chỉ trung chuyển",
@@ -340,7 +380,6 @@
     "reasoningEffort": "Mức độ suy luận",
     "reasoningEffortExtra": "Off tắt chế độ suy nghĩ (mặc định); bật lên thường chính xác hơn nhưng chậm hơn và tiêu tốn nhiều token hơn. Các mô hình tùy chỉnh còn có Auto = theo mặc định tích hợp của mô hình (chỉ dùng khi Off gây lỗi API).",
     "reasoningEffortNoOff": "Nhà cung cấp này không hỗ trợ tắt suy luận — Min gửi mức thấp nhất của nó, nghĩa là vẫn suy luận và vẫn tính phí. Mức cao hơn thường chính xác hơn nhưng chậm và tốn kém hơn. Mô hình tùy chỉnh còn có Auto = theo mặc định của chính mô hình.",
-    "presetSelect": "Chọn cài đặt sẵn",
     "presetSave": "Lưu như cài đặt sẵn mới",
     "presetDelete": "Xóa cài đặt sẵn hiện tại",
     "presetNamePlaceholder": "Tên cài đặt sẵn (ví dụ: Phụ đề / Tài liệu kỹ thuật)",
@@ -363,9 +402,12 @@
     "globalPrompts": "Prompt LLM (toàn cục)",
     "globalPromptsExtra": "Tất cả dịch vụ LLM dùng chung bộ prompt này; chuyển dịch vụ sẽ không đặt lại chúng",
     "credentialsGroup": "Thông tin xác thực",
-    "modelGroup": "Mô hình",
     "callParamsGroup": "Tham số gọi",
-    "temperature": "Nhiệt độ"
+    "temperature": "Nhiệt độ",
+    "serviceConfigTab": "Cấu hình dịch vụ",
+    "searchProviders": "Tìm nhà cung cấp...",
+    "filterAll": "Tất cả",
+    "noMatchingProviders": "Không tìm thấy nhà cung cấp"
   },
   "tools": {
     "subtitleTranslator": {
@@ -379,12 +421,8 @@
       "metaDescription": "Trình dịch JSON i18n 30+ engine: DeepSeek, Claude, GPT, DeepL. Chế độ: global, JSONPath, trường đã chọn, từng mục, gộp.",
       "faq": [
         {
-          "q": "Trình dịch JSON này hỗ trợ những engine dịch và kích thước tệp nào?",
-          "a": "Trình dịch JSON i18n phía trình duyệt: nguồn không bao giờ rời máy bạn, API key vẫn ở localStorage. 30+ engine: Google bản miễn phí (không cần cấu hình), DeepSeek, Claude, GPT, Gemini, DeepL, Azure, Qwen-MT, và bất kỳ endpoint nào tương thích OpenAI (Ollama / LM Studio / vLLM tự lưu trữ). Năm chế độ: tất cả khóa, nút chỉ định (JSONPath), Chỉ dịch các trường đã chọn, Dịch theo từng mục và gộp đa ngôn ngữ i18n. Bộ nhớ cache IndexedDB cho các bản dựng gia tăng — chỉ các khóa bị thay đổi mới gọi lại API."
-        },
-        {
-          "q": "Để dịch JSON, dùng dịch máy hay AI/LLM? Chọn thế nào?",
-          "a": "Chọn theo độ dài giá trị JSON: ngắn → MT, dài → AI/LLM. Cho chuỗi UI ngắn (nhãn nút, mục menu, thông báo lỗi), dịch máy là đủ — Google bản miễn phí không tốn chi phí (giới hạn 5000 ký tự/lần gọi), DeepL và Azure Translate xử lý tốt các ngôn ngữ châu Âu. Cho văn bản dài hơn (mô tả sản phẩm, hướng dẫn), dùng AI/LLM: DeepSeek là lựa chọn giá trị tốt nhất, GPT-5.4 Mini làm phương án dự phòng; Claude Sonnet xử lý nhất quán thuật ngữ ổn định nhất — thêm bảng thuật ngữ vào System Prompt để khóa tên thương hiệu, SKU và thuật ngữ API."
+          "q": "Khóa và cấu trúc JSON có bị thay đổi sau khi dịch?",
+          "a": "Không. Công cụ chỉ dịch giá trị — khóa, cấu trúc lồng và mảng được bảo toàn hoàn toàn."
         },
         {
           "q": "Có hỗ trợ định dạng JSON của next-intl, i18next, vue-i18n và react-intl không?",
@@ -399,16 +437,16 @@
           "a": "Chế độ 'Nút chỉ định' chấp nhận biểu thức JSONPath chuẩn: `$.products[*].name` dịch trường name của mọi sản phẩm, `$..title` đệ quy dịch toàn bộ trường title; phân tách nhiều đường dẫn bằng dấu phẩy. Kết hợp với chế độ ánh xạ nâng cao của 'Chỉ dịch các trường đã chọn', bạn cũng có thể ghi kết quả vào các trường mới (ví dụ: `name` → `name_vi`) trong khi vẫn giữ nguyên bản gốc. Lưu ý: tên khóa chứa dấu chấm (.) sẽ bị đọc nhầm thành đường dẫn lồng nhau — nên tránh."
         },
         {
-          "q": "Khóa và cấu trúc JSON có bị thay đổi sau khi dịch?",
-          "a": "Không. Công cụ chỉ dịch giá trị — khóa, cấu trúc lồng và mảng được bảo toàn hoàn toàn."
+          "q": "Trình dịch JSON này hỗ trợ những engine dịch và kích thước tệp nào?",
+          "a": "Trình dịch JSON i18n chạy trong trình duyệt. 30+ engine: Google bản miễn phí (không cần cấu hình), DeepSeek, Claude, GPT, Gemini, DeepL, Azure, Qwen-MT, và bất kỳ endpoint nào tương thích OpenAI (Ollama / LM Studio / vLLM tự lưu trữ). Năm chế độ: tất cả khóa, nút chỉ định (JSONPath), Chỉ dịch các trường đã chọn, Dịch theo từng mục và gộp đa ngôn ngữ i18n. Bộ nhớ cache IndexedDB cho các bản dựng gia tăng — chỉ các khóa bị thay đổi mới gọi lại API."
         },
         {
           "q": "Nếu cần dịch Markdown hoặc file phụ đề thay vì JSON i18n thì sao?",
-          "a": "Với tài liệu Markdown (.md, .mdx), dùng [Dịch Markdown](../md-translator) — giữ nguyên khối mã, công thức LaTeX và metadata Front Matter. Với file phụ đề (SRT/ASS/VTT/SBV/LRC), dùng [Dịch Phụ Đề](../subtitle-translator) — giữ timecode và thẻ kiểu ASS. Cả ba công cụ chia sẻ cùng cấu hình engine và bộ nhớ đệm bản dịch, nên chuyển đổi giữa chúng không cần thiết lập lại."
+          "a": "Với tài liệu Markdown (.md, .markdown), dùng [Dịch Markdown](../md-translator) — giữ nguyên khối mã, công thức LaTeX và metadata Front Matter. Với file phụ đề (SRT/ASS/VTT/SBV/LRC), dùng [Dịch Phụ Đề](../subtitle-translator) — giữ timecode và thẻ kiểu ASS. Cả ba công cụ chia sẻ cùng cấu hình engine và bộ nhớ đệm bản dịch, nên chuyển đổi giữa chúng không cần thiết lập lại."
         },
         {
-          "q": "Nội dung JSON có được gửi lên server của bạn không? File lớn có đảm bảo riêng tư?",
-          "a": "Hoàn toàn xử lý phía client: việc đọc JSON, phân tích cú pháp và gửi yêu cầu dịch đều diễn ra trong trình duyệt của bạn — nội dung gốc không bao giờ đi qua server của chúng tôi. Các yêu cầu đến engine LLM được gửi trực tiếp từ trình duyệt của bạn đến endpoint API mà bạn cấu hình (OpenAI, DeepSeek, v.v.), và API Key chỉ được lưu trong localStorage cục bộ. Bộ nhớ đệm bản dịch dùng IndexedDB của trình duyệt và hỗ trợ cập nhật gia tăng giữa các bản build — chỉ những khóa thay đổi mới gọi API mới, giúp tiết kiệm chi phí."
+          "q": "Dữ liệu của tôi được gửi đi đâu khi dịch JSON?",
+          "a": "Trình duyệt đọc và phân tích tệp JSON, đồng thời lưu bản dịch trong bộ nhớ đệm IndexedDB. Khi kết nối trực tiếp, văn bản cần dịch được gửi đến điểm cuối của dịch vụ. Trên trang tĩnh, DeepL và NVIDIA mặc định dùng proxy EdgeOne. Nếu API cùng trang web được bật, yêu cầu sẽ đi qua API đó. DeepLX mặc định dùng proxy bên thứ ba. Các dịch vụ LLM được hỗ trợ có thể dùng máy chủ chuyển tiếp tích hợp hoặc tùy chỉnh theo cài đặt. Khóa API bắt buộc được gửi cùng yêu cầu, kể cả khi dùng proxy hoặc máy chủ chuyển tiếp."
         }
       ],
       "features": [
@@ -442,7 +480,7 @@
     },
     "dataBatch": {
       "title": "Xử lý dữ liệu hàng loạt",
-      "description": "Xử lý dữ liệu Excel hàng loạt — loại bỏ trùng, trích xuất cột, hợp nhất văn bản, quy tắc nối tiếp"
+      "description": "Dán dữ liệu bảng để loại bỏ mục trùng dựa trên hai cột đầu và trích xuất cột thứ ba. Nếu cột thứ hai có giá trị Approved, cột thứ ba cũng được dùng để xác định mục trùng."
     },
     "textJoiner": {
       "title": "Công Cụ Ghép Văn Bản",
@@ -512,7 +550,7 @@
     "title": "ToolsByAI - Bộ Công Cụ Dịch Thuật & Dữ Liệu AI Online",
     "description": "ToolsByAI: 20 công cụ mã nguồn mở miễn phí cho dịch phụ đề, Markdown, JSON i18n và xử lý văn bản/JSON. 30+ engine AI.",
     "homeTitle": "Bộ ToolsByAI",
-    "homeDescription": "20 công cụ cho dịch, văn bản, JSON và chuyển đổi dữ liệu. Tăng cường hiệu quả cho nhà phát triển và người sáng tạo.",
+    "homeDescription": "Xử lý văn bản và tệp hàng loạt để tiết kiệm thời gian chỉnh từng dòng và sao chép, dán nhiều lần.",
     "ogTitle": "ToolsByAI - Bộ Công Cụ Dịch Thuật & Dữ Liệu AI Online",
     "ogDescription": "ToolsByAI: 20 công cụ mã nguồn mở miễn phí cho dịch phụ đề, Markdown, JSON i18n và xử lý văn bản/JSON. 30+ engine AI."
   },
@@ -677,7 +715,6 @@
   },
   "NotFound": {
     "title": "Không tìm thấy trang",
-    "description": "Trang bạn truy cập không tồn tại hoặc đã được di chuyển.",
-    "goHome": "Về trang chủ"
+    "description": "Trang bạn truy cập không tồn tại hoặc đã được di chuyển."
   }
 }

@@ -15,7 +15,7 @@
     "presetEmptyHint": "Még nincsenek szójegyzékek — kattints a + gombra az újszerű létrehozásához",
     "presetNew": "Új szójegyzék",
     "presetRename": "Átnevezés",
-    "presetDelete": "Törlés",
+    "presetDelete": "Szójegyzék törlése",
     "presetDeleteConfirm": "Törlöd ezt a szójegyzéket?",
     "presetNamePlaceholder": "Szójegyzék neve (pl. egy műsor)",
     "edit": "Kifejezések szerkesztése",
@@ -50,14 +50,27 @@
     "ignoredSourceLangCodes": "A forrásnyelvénnyel azonos célnyelvi kódok mellőzve: {codes}",
     "partialExportFailed": "Nem sikerült exportálni néhány nyelvet: {items}",
     "userGuide": "Felhasználói útmutató",
-    "apiKeyPrivacy": "Csak ebben a böngészőben tárolódik — soha nem szinkronizálódik szerverre.",
+    "apiKeyPrivacy": "A kulcs ebben a böngészőben tárolódik, és a kiválasztott szolgáltatáshoz kerül. Proxy használatakor a kulcs és a szöveg a proxyhoz is eljut.",
     "dragAndDropText": "Kattints vagy húzd ide a fájlt a feltöltéshez",
+    "dropFilesHere": "Húzd ide a fájlokat",
+    "uploadFile": "Feltöltés",
     "supportedFormats": "Támogatott formátumok:",
+    "unsupportedFileFormat": "Nem támogatott fájlformátum: {files} (támogatott: {formats})",
     "configuration": "Konfiguráció",
     "operation": "Művelet",
     "optional": "Opcionális",
     "pleaseWait": "Kérjük, várj...",
-    "pasteUploadContent": "Vagy írd/illaszd be a szöveget ide",
+    "batchProcessing": "Feldolgozás {current}/{total}: {fileName}",
+    "batchResult": "A kötegelt feldolgozás befejeződött. {exported}/{total} fájl készült el.",
+    "browserDownloadRequested": "Letöltésre átadva a böngészőnek: {fileName}",
+    "emptyResult": "A feldolgozás befejeződött. Az eredmény üres.",
+    "loadExample": "Példa betöltése",
+    "fileEncoding": "Fájlkódolás",
+    "resetDefaults": "Alapértelmezések visszaállítása",
+    "selectPreset": "Előbeállítás kiválasztása",
+    "lineCount": "{count} sor",
+    "apiKey": "API-kulcs",
+    "pasteUploadContent": "Írj vagy illessz be szöveget, vagy húzz ide fájlokat",
     "example": "Példa",
     "sourceLanguage": "Forrásnyelv",
     "targetLanguage": "Célnyelv",
@@ -117,7 +130,7 @@
     "sameLanguageTarget": "A forrás- és célnyelv megegyezik; a célnyelv automatikusan módosítva erre:",
     "sameLanguageSource": "A forrás- és célnyelv megegyezik; a forrásnyelv automatikusan módosítva erre:",
     "enterApiKey": "Add meg az API-kulcsot, vagy válts ingyenes API-ra.",
-    "enterApiUrl": "Kérjük, add meg az API URL-t a 'További szolgáltatói beállítások' menüpontban.",
+    "enterApiUrl": "Kérjük, add meg az API URL-t a 'Fordítási szolgáltatás beállításai' menüpontban.",
     "serviceUnavailable": "A(z) {service} átmenetileg nem érhető el — ellenőrizd a hálózatot és a szolgáltatás címét, próbáld meg később, vagy válts másik fordítási szolgáltatásra.",
     "serviceUnavailableSwitched": "A(z) {service} átmenetileg nem érhető el — automatikusan átváltva erre: {fallback}. Ellenőrizd, és szükség esetén válts vissza a beállításokban.",
     "noFileUploaded": "Kérjük, először tölts fel egy feldolgozandó fájlt.",
@@ -125,7 +138,6 @@
     "noSourceText": "Kérjük, írd be vagy illaszd be a szöveget.",
     "textExtracted": "Szöveg kinyerve, ",
     "sourceArea": "Bemeneti terület",
-    "resultArea": "Eredmény területe",
     "translationMode": "Fordítási mód",
     "textProcessed": "A feldolgozás kész",
     "updateCount": "Frissített bejegyzések",
@@ -141,6 +153,9 @@
     "replaceText": "Szöveg cseréje",
     "generateJson": "JSON generálása",
     "exportSettingTooltip": "Konfiguráció exportálása fájlba",
+    "exportSettingsShare": "Megosztható beállítások exportálása",
+    "exportSettingsBackup": "Mentés a hozzáférési adatokkal",
+    "exportSettingsBackupWarning": "Ez a fájl egyszerű szövegként tartalmazza az API-kulcsokat és a kapcsolati beállításokat. Tárolja bizalmasan.",
     "importSettingTooltip": "Konfiguráció importálása fájlba",
     "exportSettingSuccess": "Beállítások exportálva",
     "exportSettingError": "Az exportálás sikertelen, kérjük próbáld újra",
@@ -191,7 +206,7 @@
     "apiStatusFailed": "A csatlakozás sikertelen",
     "apiStatusTimeout": "A kapcsolat ideiglenesen túllépte az időkeretet",
     "testConnection": "Kapcsolat tesztelése",
-    "moreProviderSettings": "További szolgáltatói beállítások",
+    "translationServiceSettings": "Fordítási szolgáltatás beállításai",
     "networkUnavailable": "A fordítási szolgáltatás átmenetileg nem érhető el — hálózati hiba lehet, vagy a szolgáltatás akadozik. Próbáld meg később, vagy válts másik fordítási szolgáltatásra.",
     "translationTimeout": "A fordítási kérés túllépte az időkorlátot — lassú hálózat okozhatja, vagy a szolgáltatás túl sokáig válaszol. Próbáld meg később, vagy válts másik fordítási szolgáltatásra.",
     "translationTimeoutLocal": "A helyi modell fordítása ideiglenesen túllépte az időkorlátot. Gyakoribb okok: a párhuzamosság meghaladja a helyi szerver párhuzamos szálainak számát, így a kérések sorba állnak és időtúllépésbe ütköznek; vagy a modell ismétlődési hurokban ragadt (általában rossz forrásnyelv miatt). Csökkentsd ennek a szolgáltatásnak a \"Hívási paraméterek → Párhuzamos sorok\" értékét, vagy növeld a \"Speciális beállítások → Időtúllépés\" értéket, és győződj meg arról, hogy a kiválasztott forrásnyelv megegyezik a tényleges szöveggel.",
@@ -221,14 +236,12 @@
     "errorHint429": "Túllépted a kérés-sebességhatárt, kérjük próbáld újra később",
     "errorHint456": "A fordítási kvóta elfogyott erre a számlázási időszakra",
     "errorHint5xx": "Szerverhiba, kérjük próbáld újra később",
-    "errorHintRelay": "Hálózati hiba (valószínűleg CORS) — engedélyezd az \"API-továbbítást (relay)\" a \"További szolgáltatói beállítások\" alatt",
-    "errorHintRelay403": "Az API 403-as tiltott hibát adott vissza — engedélyezd az \"API-továbbítást (relay)\" a \"További szolgáltatói beállítások\" alatt",
+    "errorHintRelay": "Hálózati hiba (valószínűleg CORS) — engedélyezd az \"API-továbbítást (relay)\" a \"Fordítási szolgáltatás beállításai\" alatt",
+    "errorHintRelay403": "Az API 403-as tiltott hibát adott vissza — engedélyezd az \"API-továbbítást (relay)\" a \"Fordítási szolgáltatás beállításai\" alatt",
     "errorHintCors": "Nem érhető el ez a végpont — ellenőrizd a címet, és győződj meg arról, hogy a szolgáltatás engedélyezi a cross-origin (CORS) kéréseket. A saját üzemeltetésű átjáróknak és a helyi modelleknek ezt saját maguknak kell engedélyezniük, vagy használnod kell a saját API-továbbítódat",
     "errorHintGeminiKey": "A Gemini nem érhető el: először ellenőrizd a hálózatot (egyes hálózatok nem érik el közvetlenül a Google szolgáltatásait). Ha a hálózat rendben van, a Google 2026. június 19. óta elutasítja a korlátozás nélküli API-kulcsokat — generálj újra kulcsot az AI Studio-ban (alapértelmezetten korlátozott), vagy adj hozzá Gemini API korlátozást a régi kulcshoz a Google Cloud Console-ban",
     "rateLimitCooldown": "Sebességhatár elérve — rövid szünet, automatikus újrapróbálkozás következik",
     "faqHeading": "Gyakori kérdések",
-    "homeIndexEyebrow": "Mutató",
-    "homeCategoryEyebrow": "{n} kategória",
     "openNavigation": "Navigáció megnyitása",
     "goHome": "Ugrás a kezdőlapra",
     "primaryNav": "Fő navigáció",
@@ -240,7 +253,24 @@
     "selectLanguage": "Nyelv kiválasztása",
     "noMatchFound": "Nincs találat",
     "backToTop": "Vissza a tetejére",
-    "exportOptions": "Exportálási beállítások"
+    "exportOptions": "Exportálási beállítások",
+    "searchToolsPlaceholder": "Eszközök vagy formátumok keresése (SRT, Markdown, JSON)...",
+    "quickJump": "Gyorsugrás",
+    "recentTools": "Nemrég használt",
+    "pinnedTools": "Kitűzve",
+    "pinTool": "Eszköz kitűzése",
+    "unpinTool": "Kitűzés feloldása",
+    "featuredTranslation": "AI-fordítás",
+    "trustOpenSource": "Ingyenes és nyílt forráskódú",
+    "trustLocalFirst": "Helyi böngészős feldolgozás",
+    "trustMultiEngine": "30+ AI motor",
+    "footerTagline": "Ingyenes és nyílt forráskódú · A feldolgozás helyben, a böngészőben történik",
+    "commandPaletteHint": "↑↓ Léptetés · Enter Megnyitás · Esc Bezárás",
+    "progressProbing": "Kapcsolat ellenőrzése…",
+    "progressRateLimited": "Korlát elérve, szünet…",
+    "resumeTranslation": "Fordítás folytatása",
+    "retranslate": "Újrafordítás",
+    "batchFilesExported": "{count} fájl exportálva"
   },
   "JSON": {
     "selectiveStructureHint": "Ez a mód nem támogatja ezt a szerkezetet. A szükséges felépítés: bejegyzés neve → objektum → szövegmezők. Egyszerű nyelvi fájlokhoz használja a „{allMode}”, tömbökhöz vagy mélyebb szerkezetekhez a „{fieldMode}” vagy „{nodeMode}” módot.",
@@ -261,7 +291,15 @@
     "notAnArray": "Ehhez az eszközhöz JSON-tömb kell; a legfelső szint nem tömb.",
     "invalidPathKey": "Érvénytelen útvonal vagy kulcsnév",
     "nonStringMatch": "Az egyező csomópontok egyike sem szöveges érték; nem történt módosítás",
+    "zipExportPending": "A ZIP-export sikertelen. A fordítások megmaradtak.",
+    "retryZipExport": "ZIP-export újrapróbálása",
+    "placeholderSyntax": "Helyőrző-szintaxis",
+    "placeholderOff": "Ki",
+    "placeholderChanged": "A fordítás módosította vagy eltávolította a helyőrzőket",
+    "invalidIcuSource": "A forrásszöveg érvénytelen ICU többes számú vagy kiválasztási szintaxist tartalmaz. Az eredeti szöveg megmaradt.",
+    "unsafeJsonNumber": "Ennek a JSON-számnak az értéke exportáláskor megváltozna",
     "bigIntPrecision": "A biztonságos tartományon túli egészeket észleltünk; a kimenet pontosságot veszíthet",
+    "roundedJsonNumber": "Nagy pontosságú tizedesszámok észlelve; az értékek exportáláskor kerekítődhetnek",
     "invalidOutputKey": "Érvénytelen célmező (a célmezőnek már léteznie kell)",
     "invalidInputKey": "Érvénytelen forrásmező",
     "inputKey": "Forrásmező",
@@ -270,6 +308,9 @@
     "outputKeyExample": "pl. ar.prompt",
     "deleteMapping": "Leképezés törlése",
     "addMapping": "Leképezés hozzáadása",
+    "mappingMissingTargets": "Hiányzó célmező miatt kihagyott elemek száma: {count}.",
+    "mappingTargetType": "A célmezőben szövegnek vagy null értéknek kell lennie",
+    "mappingTargetConflict": "Több forrás ugyanarra a célmezőre mutat",
     "inputOutputKeyMissing": "A forrás- és célmezők nem lehetnek üresek",
     "fieldNameMissing": "A megfeleltetési és frissítési mezőnevek nem lehetnek üresek.",
     "keyToTranslate": "Fordítandó mezők",
@@ -295,7 +336,6 @@
     "resetCache": "Gyorsítótár törlése",
     "resetCacheSuccess": "A fordítási gyorsítótár törölve",
     "resetCacheFail": "A fordítási gyorsítótár törlése sikertelen",
-    "resetConfig": "Alapértelmezések visszaállítása",
     "testConfig": "API tesztelése",
     "testConfigTooltip": "Az aktuális API-konfiguráció ellenőrzése",
     "testConfigSuccess": "Az API-konfiguráció érvényes",
@@ -331,7 +371,7 @@
     "delayTime": "Késleltetési idő",
     "delayTimeExtra": "Várakozási idő az egymást követő kérések között. Növeld meg, ha folyamatosan aránykorlátokba ütközöl",
     "useRelay": "API-továbbítás (API relay)",
-    "useRelayTooltip": "Engedélyezd az API-továbbítást, ha CORS- vagy 403-as hibákat tapasztalsz. A kérések ekkor a továbbítón keresztül haladnak a szolgáltató felé — anélkül továbbít, hogy bármit tárolna.",
+    "useRelayTooltip": "Bekapcsolva a fordítási kérés a szolgáltató előtt a proxyn halad át.",
     "useRelayCustomUrl": "Egyéni végpont használatban: a beépített nyilvános továbbító csak az általa deklarált végpontokat továbbítja, így ez a cím sosem kerül oda — a kérések közvetlenül mennek. Egyéni végpont továbbításához kapcsold be, és add meg lent a saját továbbító címedet.",
     "useRelayLocalOnly": "Helyi vagy privát hálózati cím: csak ez a gép éri el, a továbbító nem jut el — a kapcsoló ennél a végpontnál nincs hatása.",
     "relayBase": "Továbbító címe (Relay address)",
@@ -340,7 +380,6 @@
     "reasoningEffort": "Következtetési erőfeszítés",
     "reasoningEffortExtra": "A Ki (Off) letiltja a gondolkodást (alapértelmezett); az engedélyezés általában pontosabb, de lassabb és több tokent használ. Az egyéni modellek az Auto opciót is kínálják = követik a modell beépített alapértelmezését (csak akkor használd, ha a Ki API-hibát vált ki).",
     "reasoningEffortNoOff": "Ez a szolgáltató nem támogatja a következtetés kikapcsolását — a Min elküldi a legalacsonyabb szintet, ami még mindig gondolkodik és számlázódik. A magasabb szintek általában pontosabbak, de lassabbak és költségesebbek. Az egyéni modellek Auto opciót is kínálnak = követik a modell saját alapértelmezését.",
-    "presetSelect": "Előbeállítás kiválasztása",
     "presetSave": "Mentés új előbeállításként",
     "presetDelete": "Jelenlegi előbeállítás törlése",
     "presetNamePlaceholder": "Előbeállítás neve (pl. feliratok / műszaki dokumentumok)",
@@ -363,9 +402,12 @@
     "globalPrompts": "LLM utasítások (globális)",
     "globalPromptsExtra": "Minden LLM szolgáltatás osztozik ezeken az utasításokon; a szolgáltatások váltása nem állítja vissza őket",
     "credentialsGroup": "Hitelesítő adatok",
-    "modelGroup": "Modell",
     "callParamsGroup": "Hívási paraméterek",
-    "temperature": "Hőmérséklet"
+    "temperature": "Hőmérséklet",
+    "serviceConfigTab": "Szolgáltatás",
+    "searchProviders": "Keresés...",
+    "filterAll": "Mind",
+    "noMatchingProviders": "Nincs találat"
   },
   "tools": {
     "subtitleTranslator": {
@@ -379,12 +421,8 @@
       "metaDescription": "JSON i18n fordító, 30+ AI motor (DeepSeek, Claude, GPT, DeepL). Módok: globális, JSONPath, kijelölt mezők, bejegyzések, összesítés.",
       "faq": [
         {
-          "q": "Mely fordítómotorokat és mekkora fájlméreteket támogat ez a JSON-fordító?",
-          "a": "Böngészőben futó JSON i18n fordító: a forrás soha nem hagyja el a gépedet, az API-kulcs a localStorage-ban marad. 30+ motort támogat: Google ingyenes (konfigurációmentes), DeepSeek, Claude, GPT, Gemini, DeepL, Azure, Qwen-MT és bármilyen OpenAI-kompatibilis végpont (Ollama / LM Studio / vLLM saját gépen). Öt mód: minden kulcs, megadott csomópont (JSONPath), Csak a kijelölt mezők fordítása, Bejegyzésenkénti fordítás és i18n többnyelvű összefűzés. IndexedDB gyorsítótár a növekményes buildekhez – csak a megváltozott kulcsok hívják újra az API-t."
-        },
-        {
-          "q": "Gépi fordítást vagy AI/LLM-et használjak JSON fordításhoz? Hogyan válasszak?",
-          "a": "A JSON-érték hossza alapján válassz: rövid → MT, hosszú → AI/LLM. Rövid felületi szövegeknél (gombfeliratok, menüpontok, hibaüzenetek) a gépi fordítás megfelel — a Google ingyenes szintje semmibe sem kerül (5000 karakteres hívásonkénti korlát), a DeepL és az Azure Translate jól kezeli az európai nyelveket. Hosszabb szövegeknél (termékleírások, útmutatók) használj AI/LLM-et: a DeepSeek a legjobb ár-érték arányú, a GPT-5.4 Mini tartalék megoldás; a terminológiát a Claude Sonnet kezeli a legmegbízhatóbban — adj meg szójegyzéket a rendszerutasításban a márkanevek, cikkszámok és API-kifejezések rögzítéséhez. A motorkonfiguráció közös a [Feliratfordítóval](../subtitle-translator) és a [Markdown fordítóval](../md-translator)."
+          "q": "Elromlik a fordítás után a JSON kulcsszerkezete és beágyazása?",
+          "a": "Nem. Az eszköz csak az értékeket fordítja — a kulcsok, a beágyazási hierarchia és a tömbszerkezetek teljesen megmaradnak. A lefordított fájlok közvetlenül használhatók React, Vue és más frontend i18n keretrendszerekben."
         },
         {
           "q": "Támogatja a next-intl, i18next, vue-i18n és react-intl JSON formátumokat?",
@@ -399,16 +437,16 @@
           "a": "A „Megadott csomópontok” mód szabványos JSONPath-kifejezéseket fogad: a `$.products[*].name` minden termék neve mezőjét lefordítja, a `$..title` rekurzívan minden title mezőt lefordít; több útvonal vesszővel választható el. A „Csak a kijelölt mezők fordítása” fejlett leképezési módjával kombinálva a fordítási eredményeket új mezőkbe is írhatja (pl. `name` → `name_hu`), miközben megőrzi az eredetit. Figyelmeztetés: a pontot (.) tartalmazó kulcsneveket a rendszer tévesen beágyazott útvonalként értelmezi – kerülje ezeket."
         },
         {
-          "q": "Elromlik a fordítás után a JSON kulcsszerkezete és beágyazása?",
-          "a": "Nem. Az eszköz csak az értékeket fordítja — a kulcsok, a beágyazási hierarchia és a tömbszerkezetek teljesen megmaradnak. A lefordított fájlok közvetlenül használhatók React, Vue és más frontend i18n keretrendszerekben."
+          "q": "Mely fordítómotorokat és mekkora fájlméreteket támogat ez a JSON-fordító?",
+          "a": "Böngészőben futó JSON i18n fordító. 30+ motort támogat: Google ingyenes (konfigurációmentes), DeepSeek, Claude, GPT, Gemini, DeepL, Azure, Qwen-MT és bármilyen OpenAI-kompatibilis végpont (Ollama / LM Studio / vLLM saját gépen). Öt mód: minden kulcs, megadott csomópont (JSONPath), Csak a kijelölt mezők fordítása, Bejegyzésenkénti fordítás és i18n többnyelvű összefűzés. IndexedDB gyorsítótár a növekményes buildekhez – csak a megváltozott kulcsok hívják újra az API-t."
         },
         {
           "q": "Mi a teendő, ha Markdown vagy feliratfájlokat kell fordítanom i18n JSON helyett?",
-          "a": "Markdown dokumentumokhoz (.md, .mdx) használd a [Markdown fordítót](../md-translator) — megőrzi a kódblokkokat, a LaTeX képleteket és a Front Matter metaadatokat. Feliratfájlokhoz (SRT/ASS/VTT/SBV/LRC) a [Feliratfordítót](../subtitle-translator) — megőrzi az időbélyegeket és az ASS stílusjelölőket. Mindhárom fordítóeszköz ugyanazokat a motorkonfigurációkat és fordítási gyorsítótárat használja, így a váltáshoz nem kell újra beállítani semmit."
+          "a": "Markdown dokumentumokhoz (.md, .markdown) használd a [Markdown fordítót](../md-translator) — megőrzi a kódblokkokat, a LaTeX képleteket és a Front Matter metaadatokat. Feliratfájlokhoz (SRT/ASS/VTT/SBV/LRC) a [Feliratfordítót](../subtitle-translator) — megőrzi az időbélyegeket és az ASS stílusjelölőket. Mindhárom fordítóeszköz ugyanazokat a motorkonfigurációkat és fordítási gyorsítótárat használja, így a váltáshoz nem kell újra beállítani semmit."
         },
         {
-          "q": "Feltöltődik a JSON tartalma a szerveretekre? Biztonságos a nagy fájlok adatvédelme?",
-          "a": "Teljesen kliensoldali: a JSON beolvasása, elemzése és a fordítási kérések mind a böngésződben történnek — az eredeti tartalom soha nem kerül a szervereinkre. Az LLM-kérések közvetlenül a böngésződből mennek az általad beállított API-végpontra (OpenAI, DeepSeek stb.), az API-kulcsok pedig kizárólag a helyi böngészőtárban tárolódnak. A fordítási gyorsítótár a böngésző IndexedDB-jét használja, és a buildek között növekményes frissítést tesz lehetővé — csak a megváltozott kulcsok indítanak új API-hívást, ami költséget spórol."
+          "q": "Hová kerülnek az adataim JSON fordításakor?",
+          "a": "A böngésző olvassa be és elemzi a JSON-fájlt, a fordításokat pedig az IndexedDB-ben tárolja gyorsítótárként. Közvetlen kapcsolatnál a fordítandó szöveg a szolgáltatás végpontjára kerül. A statikus oldalon a DeepL és az NVIDIA alapértelmezés szerint EdgeOne proxyt használ. Ha az oldallal azonos helyen elérhető API engedélyezve van, a kérések azon keresztül mennek. A DeepLX alapértelmezés szerint külső proxyt használ. A támogatott LLM-szolgáltatások beállítástól függően beépített vagy egyéni közvetítőt használhatnak. A szükséges API-kulcs a kéréssel együtt továbbítódik, proxy vagy közvetítő használatakor is."
         }
       ],
       "features": [
@@ -442,7 +480,7 @@
     },
     "dataBatch": {
       "title": "Kötegelt adatfeldolgozó",
-      "description": "Excel kötegelt adatfeldolgozás — duplikációk szűrése, oszlopok kinyerése, szöveg-összefűzés, egymás után láncolt egyéni szabályok"
+      "description": "Illeszd be a táblázat adatait, hogy az első két oszlop alapján eltávolítsd az ismétlődéseket és kinyerd a harmadik oszlopot. Ha a második oszlop értéke Approved, a harmadik is számít az ismétlődések keresésekor."
     },
     "textJoiner": {
       "title": "Szövegösszefűző",
@@ -512,7 +550,7 @@
     "title": "ToolsByAI | Ingyenes nyílt forráskódú AI fordító és adateszközök",
     "description": "ToolsByAI: 20 ingyenes nyílt forráskódú eszköz feliratok, Markdown, JSON i18n fordításhoz, valamint szöveg- és JSON-kötegelt feldolgozáshoz. 30+ AI motor.",
     "homeTitle": "ToolsByAI eszközkészlet",
-    "homeDescription": "20 eszköz fordításhoz, szöveghez, JSON-hoz és adatkonverzióhoz. Növeld a fejlesztők és alkotók hatékonyságát.",
+    "homeDescription": "Dolgozz fel szövegeket és fájlokat kötegelve, hogy kevesebb időt tölts soronkénti javítással és másolgatással.",
     "ogTitle": "ToolsByAI | Ingyenes nyílt forráskódú AI fordító és adateszközök",
     "ogDescription": "ToolsByAI: 20 ingyenes nyílt forráskódú eszköz feliratok, Markdown, JSON i18n fordításhoz, valamint szöveg- és JSON-kötegelt feldolgozáshoz. 30+ AI motor."
   },
@@ -677,7 +715,6 @@
   },
   "NotFound": {
     "title": "Az oldal nem található",
-    "description": "A felkeresett oldal nem létezik, vagy el lett mozdítva.",
-    "goHome": "Vissza a kezdőlapra"
+    "description": "A felkeresett oldal nem létezik, vagy el lett mozdítva."
   }
 }

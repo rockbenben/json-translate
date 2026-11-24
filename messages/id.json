@@ -15,7 +15,7 @@
     "presetEmptyHint": "Belum ada glosarium — klik + untuk membuat",
     "presetNew": "Glosarium baru",
     "presetRename": "Ganti nama",
-    "presetDelete": "Hapus",
+    "presetDelete": "Hapus glosarium",
     "presetDeleteConfirm": "Hapus glosarium ini?",
     "presetNamePlaceholder": "Nama glosarium (mis. nama serial)",
     "edit": "Edit istilah",
@@ -50,14 +50,27 @@
     "ignoredSourceLangCodes": "Kode bahasa target yang sama dengan bahasa sumber diabaikan: {codes}",
     "partialExportFailed": "Gagal mengekspor beberapa bahasa: {items}",
     "userGuide": "Panduan Pengguna",
-    "apiKeyPrivacy": "Hanya disimpan di browser ini, tidak pernah disinkronkan ke server.",
+    "apiKeyPrivacy": "Disimpan di browser ini dan dikirim ke layanan terpilih. Jika menggunakan proksi bawaan atau khusus, proksi juga menerima kunci dan teks.",
     "dragAndDropText": "Klik atau seret file ke sini untuk mengunggah",
+    "dropFilesHere": "Jatuhkan file di sini",
+    "uploadFile": "Unggah",
     "supportedFormats": "Format yang didukung:",
+    "unsupportedFileFormat": "Format file tidak didukung: {files} (format yang didukung: {formats})",
     "configuration": "Konfigurasi",
     "operation": "Operasi",
     "optional": "Opsional",
     "pleaseWait": "Mohon tunggu...",
-    "pasteUploadContent": "Atau ketik/tempel teks di sini",
+    "batchProcessing": "Memproses {current}/{total}: {fileName}",
+    "batchResult": "Pemrosesan massal selesai. {exported} dari {total} file dihasilkan.",
+    "browserDownloadRequested": "Dikirim ke browser untuk diunduh: {fileName}",
+    "emptyResult": "Pemrosesan selesai. Hasilnya kosong.",
+    "loadExample": "Muat Contoh",
+    "fileEncoding": "Enkode berkas",
+    "resetDefaults": "Pulihkan Default",
+    "selectPreset": "Pilih Preset",
+    "lineCount": "{count} baris",
+    "apiKey": "Kunci API",
+    "pasteUploadContent": "Ketik atau tempel teks, atau seret dan lepas file di sini",
     "example": "Contoh",
     "sourceLanguage": "Bahasa Sumber",
     "targetLanguage": "Bahasa Target",
@@ -113,7 +126,7 @@
     "sameLanguageTarget": "Bahasa sumber dan target sama; target otomatis disesuaikan ke",
     "sameLanguageSource": "Bahasa sumber dan target sama; sumber otomatis disesuaikan ke",
     "enterApiKey": "Masukkan kunci API atau beralih ke API Gratis.",
-    "enterApiUrl": "Silakan konfigurasikan URL API di \"Pengaturan Provider lain\".",
+    "enterApiUrl": "Silakan konfigurasikan URL API di \"Pengaturan layanan terjemahan\".",
     "serviceUnavailable": "{service} sementara tidak dapat dijangkau — periksa jaringan dan alamat layanan, coba lagi nanti, atau beralih ke layanan terjemahan lain.",
     "serviceUnavailableSwitched": "{service} sementara tidak dapat dijangkau — otomatis beralih ke {fallback}. Periksa lalu pilih kembali di pengaturan jika ingin terus memakainya.",
     "noFileUploaded": "Silakan unggah file terlebih dahulu.",
@@ -121,13 +134,15 @@
     "noSourceText": "Silakan masukkan atau tempel teks.",
     "textExtracted": "Teks diekstrak, ",
     "sourceArea": "Area Input",
-    "resultArea": "Area Hasil",
     "translationMode": "Mode Terjemahan",
     "textProcessed": "Pemrosesan Selesai",
     "updateCount": "Entri diperbarui",
     "startProcess": "Mulai",
     "result": "Hasil",
     "exportSettingTooltip": "Ekspor konfigurasi ke file",
+    "exportSettingsShare": "Ekspor pengaturan untuk dibagikan",
+    "exportSettingsBackup": "Cadangkan dengan kredensial",
+    "exportSettingsBackupWarning": "File ini berisi kunci API dan pengaturan koneksi dalam teks biasa. Simpan secara pribadi.",
     "importSettingTooltip": "Impor konfigurasi dari file",
     "exportSettingSuccess": "Pengaturan diekspor",
     "exportSettingError": "Ekspor gagal, coba lagi",
@@ -178,7 +193,7 @@
     "apiStatusFailed": "Koneksi gagal",
     "apiStatusTimeout": "Waktu koneksi habis",
     "testConnection": "Uji koneksi",
-    "moreProviderSettings": "Pengaturan Provider lain",
+    "translationServiceSettings": "Pengaturan layanan terjemahan",
     "format": "Format",
     "formatTooltip": "Format: hapus baris kosong dan spasi di awal/akhir",
     "resultToSource": "Hasil ➔ Sumber",
@@ -221,14 +236,12 @@
     "errorHint429": "Batas permintaan terlampaui, silakan coba lagi nanti",
     "errorHint456": "Kuota terjemahan periode ini telah habis",
     "errorHint5xx": "Kesalahan server, silakan coba lagi nanti",
-    "errorHintRelay": "Kesalahan jaringan (kemungkinan CORS) — aktifkan \"Relay API\" di \"Pengaturan Provider lain\"",
-    "errorHintRelay403": "API mengembalikan 403 Forbidden — aktifkan \"Relay API\" di \"Pengaturan Provider lain\"",
+    "errorHintRelay": "Kesalahan jaringan (kemungkinan CORS) — aktifkan \"Relay API\" di \"Pengaturan layanan terjemahan\"",
+    "errorHintRelay403": "API mengembalikan 403 Forbidden — aktifkan \"Relay API\" di \"Pengaturan layanan terjemahan\"",
     "errorHintCors": "Tidak dapat terhubung ke alamat ini — periksa alamatnya dan pastikan layanan mengizinkan permintaan lintas-asal (CORS). Gateway mandiri dan model lokal harus mengaktifkannya sendiri, atau gunakan Relay API milik Anda",
     "errorHintGeminiKey": "Tidak dapat terhubung ke Gemini: periksa jaringan Anda terlebih dahulu (beberapa jaringan tidak dapat mengakses layanan Google secara langsung). Jika jaringan baik-baik saja, sejak 19 Juni 2026 Google menolak kunci API tanpa pembatasan — buat ulang kunci di AI Studio (dibatasi secara default) atau tambahkan pembatasan Gemini API pada kunci lama di Google Cloud Console",
     "rateLimitCooldown": "Batas permintaan tercapai — jeda sejenak, akan dicoba ulang otomatis",
     "faqHeading": "Pertanyaan umum",
-    "homeIndexEyebrow": "Indeks",
-    "homeCategoryEyebrow": "{n} kategori",
     "openNavigation": "Buka navigasi",
     "goHome": "Kembali ke beranda",
     "primaryNav": "Navigasi utama",
@@ -240,7 +253,24 @@
     "selectLanguage": "Pilih bahasa",
     "noMatchFound": "Tidak ada hasil",
     "backToTop": "Kembali ke atas",
-    "exportOptions": "Opsi ekspor"
+    "exportOptions": "Opsi ekspor",
+    "searchToolsPlaceholder": "Cari alat atau format (SRT, Markdown, JSON)...",
+    "quickJump": "Lompat cepat",
+    "recentTools": "Baru digunakan",
+    "pinnedTools": "Disematkan",
+    "pinTool": "Sematkan alat",
+    "unpinTool": "Lepas sematan",
+    "featuredTranslation": "Terjemahan AI",
+    "trustOpenSource": "Gratis & sumber terbuka",
+    "trustLocalFirst": "Pemrosesan lokal di browser",
+    "trustMultiEngine": "30+ mesin AI",
+    "footerTagline": "Gratis & sumber terbuka · Pemrosesan berjalan lokal di browser Anda",
+    "commandPaletteHint": "↑↓ Pilih · Enter Buka · Esc Tutup",
+    "progressProbing": "Memeriksa koneksi…",
+    "progressRateLimited": "Batas permintaan, menjeda…",
+    "resumeTranslation": "Lanjutkan terjemahan",
+    "retranslate": "Terjemahkan lagi",
+    "batchFilesExported": "{count} file diekspor"
   },
   "JSON": {
     "selectiveStructureHint": "Mode ini tidak mendukung struktur ini. Diperlukan: nama entri → objek → kolom teks. Untuk berkas bahasa datar, gunakan “{allMode}”; untuk array atau struktur lebih dalam, gunakan “{fieldMode}” atau “{nodeMode}”.",
@@ -261,7 +291,15 @@
     "notAnArray": "Alat ini memerlukan larik JSON; tingkat teratas bukan larik.",
     "invalidPathKey": "Jalur atau kunci tidak valid",
     "nonStringMatch": "Node yang cocok bukan string; tidak ada yang diubah",
+    "zipExportPending": "Ekspor ZIP gagal. Terjemahan tetap tersimpan.",
+    "retryZipExport": "Coba lagi ekspor ZIP",
+    "placeholderSyntax": "Sintaks placeholder",
+    "placeholderOff": "Nonaktif",
+    "placeholderChanged": "Terjemahan mengubah atau menghapus penampung",
+    "invalidIcuSource": "Teks sumber berisi sintaks plural atau select ICU yang tidak valid. Teks asli dipertahankan.",
+    "unsafeJsonNumber": "Angka JSON ini akan berubah saat diekspor",
     "bigIntPrecision": "Terdeteksi bilangan bulat di luar rentang aman; keluaran dapat kehilangan presisi",
+    "roundedJsonNumber": "Desimal presisi tinggi terdeteksi; nilai dapat dibulatkan saat diekspor",
     "invalidOutputKey": "Bidang target tidak valid (bidang target harus sudah ada)",
     "invalidInputKey": "Bidang sumber tidak valid",
     "inputKey": "Bidang sumber",
@@ -270,6 +308,9 @@
     "outputKeyExample": "mis. ar.prompt",
     "deleteMapping": "Hapus Pemetaan",
     "addMapping": "Tambah Pemetaan",
+    "mappingMissingTargets": "Jumlah entri yang dilewati karena kolom tujuan tidak ada: {count}.",
+    "mappingTargetType": "Target pemetaan harus berisi string atau null",
+    "mappingTargetConflict": "Beberapa sumber dipetakan ke target yang sama",
     "inputOutputKeyMissing": "Bidang sumber dan target tidak boleh kosong",
     "fieldNameMissing": "Nama bidang pencocokan dan pembaruan tidak boleh kosong.",
     "keyToTranslate": "Bidang untuk diterjemahkan",
@@ -295,7 +336,6 @@
     "resetCache": "Hapus Cache",
     "resetCacheSuccess": "Cache terjemahan dibersihkan",
     "resetCacheFail": "Gagal membersihkan cache terjemahan",
-    "resetConfig": "Pulihkan Default",
     "testConfig": "Tes API",
     "testConfigTooltip": "Verifikasi konfigurasi API saat ini",
     "testConfigSuccess": "Konfigurasi API Valid",
@@ -331,7 +371,7 @@
     "delayTime": "Penundaan",
     "delayTimeExtra": "Waktu tunggu antara dua permintaan berurutan. Perbesar jika sering terkena batas laju",
     "useRelay": "Relay API",
-    "useRelayTooltip": "Aktifkan relai API jika Anda menemui galat CORS atau 403. Permintaan lalu melewati relai menuju penyedia; ia hanya meneruskan tanpa menyimpan apa pun.",
+    "useRelayTooltip": "Saat aktif, permintaan terjemahan melewati proksi sebelum sampai ke penyedia layanan.",
     "useRelayCustomUrl": "Endpoint kustom sedang digunakan: relay publik bawaan hanya meneruskan alamat yang dideklarasikannya, jadi alamat ini tidak pernah dikirim ke sana — permintaan langsung terhubung. Untuk melalui relay, aktifkan sakelar dan masukkan alamat relai Anda sendiri di bawah.",
     "useRelayLocalOnly": "Alamat lokal atau jaringan privat: hanya komputer ini yang dapat menjangkau, relay tidak bisa — sakelar tidak berpengaruh pada endpoint ini.",
     "relayBase": "Alamat relai",
@@ -340,7 +380,6 @@
     "reasoningEffort": "Intensitas penalaran",
     "reasoningEffortExtra": "Off menonaktifkan pemikiran (default); mengaktifkannya biasanya lebih akurat tetapi lebih lambat dan menggunakan lebih banyak token. Model kustom juga punya Auto = mengikuti default bawaan model (gunakan hanya jika Off menyebabkan error API).",
     "reasoningEffortNoOff": "Penyedia ini tidak mendukung mematikan penalaran — Min mengirim level terendahnya, sehingga penalaran tetap berjalan dan tetap ditagih. Level lebih tinggi biasanya lebih akurat, tetapi lebih lambat dan lebih mahal. Model kustom juga menyediakan Auto = mengikuti bawaan model itu sendiri.",
-    "presetSelect": "Pilih Preset",
     "presetSave": "Simpan sebagai Preset Baru",
     "presetDelete": "Hapus Preset Saat Ini",
     "presetNamePlaceholder": "Nama preset (mis. Subtitel / Dokumen teknis)",
@@ -363,9 +402,12 @@
     "globalPrompts": "Prompt LLM (global)",
     "globalPromptsExtra": "Semua layanan LLM berbagi prompt ini; berpindah layanan tidak akan mereset-nya",
     "credentialsGroup": "Kredensial",
-    "modelGroup": "Model",
     "callParamsGroup": "Parameter Panggilan",
-    "temperature": "Suhu"
+    "temperature": "Suhu",
+    "serviceConfigTab": "Konfig. layanan",
+    "searchProviders": "Cari penyedia...",
+    "filterAll": "Semua",
+    "noMatchingProviders": "Penyedia tidak ditemukan"
   },
   "tools": {
     "subtitleTranslator": {
@@ -379,12 +421,8 @@
       "metaDescription": "Penerjemah JSON i18n dengan 30+ mesin AI: DeepSeek, Claude, GPT, DeepL. Mode: global, JSONPath, bidang terpilih, entri, agregasi.",
       "faq": [
         {
-          "q": "Mesin terjemahan dan ukuran file apa yang didukung oleh penerjemah JSON ini?",
-          "a": "Penerjemah JSON i18n sisi peramban: sumber tidak pernah meninggalkan mesin Anda, kunci API tetap di localStorage. 30+ mesin: Google versi gratis (tanpa konfigurasi), DeepSeek, Claude, GPT, Gemini, DeepL, Azure, Qwen-MT, ditambah titik akhir yang kompatibel dengan OpenAI (Ollama / LM Studio / vLLM mandiri). Lima mode: semua kunci, simpul tertentu (JSONPath), Terjemahkan hanya bidang yang dipilih, Terjemahkan per entri, dan penggabungan multibahasa i18n. Cache IndexedDB untuk build inkremental — hanya kunci yang diubah yang memanggil API lagi."
-        },
-        {
-          "q": "Untuk menerjemahkan JSON, pakai mesin terjemahan atau AI/LLM? Bagaimana memilihnya?",
-          "a": "Pilih berdasarkan panjang nilai JSON: pendek → mesin terjemahan, panjang → AI/LLM. Untuk string UI pendek (label tombol, item menu, pesan kesalahan), mesin terjemahan sudah cukup — Google versi gratis tanpa biaya (batas 5000 karakter per panggilan), DeepL dan Azure Translate cocok untuk bahasa Eropa. Untuk teks yang lebih panjang (deskripsi produk, tutorial), gunakan AI/LLM: DeepSeek pilihan utama untuk nilai terbaik, GPT-5.4 Mini sebagai cadangan; Claude Sonnet paling andal dalam konsistensi terminologi — tambahkan glosarium di Prompt Sistem untuk mengunci nama merek, SKU, dan istilah API. Konfigurasi mesin dapat dibagikan dengan [Penerjemah Subtitle](../subtitle-translator) dan [Penerjemah Markdown](../md-translator)."
+          "q": "Apakah kunci dan struktur JSON tetap setelah diterjemahkan?",
+          "a": "Ya. Alat hanya menerjemahkan nilai — kunci, hierarki dan array sepenuhnya dipertahankan."
         },
         {
           "q": "Apakah mendukung format JSON dari framework i18n seperti next-intl, i18next, vue-i18n, dan react-intl?",
@@ -399,16 +437,16 @@
           "a": "Mode 'Simpul yang Ditentukan' menerima ekspresi JSONPath standar: `$.products[*].name` menerjemahkan bidang name setiap produk, `$..title` menerjemahkan semua bidang title secara rekursif; beberapa jalur dipisahkan dengan koma. Dikombinasikan dengan mode pemetaan lanjutan dari 'Terjemahkan hanya bidang yang dipilih', Anda juga dapat menulis hasil ke bidang baru (misalnya `name` → `name_id`) sambil mempertahankan yang asli. Peringatan: nama kunci yang mengandung titik (.) disalahartikan sebagai jalur bersarang — sebaiknya dihindari."
         },
         {
-          "q": "Apakah kunci dan struktur JSON tetap setelah diterjemahkan?",
-          "a": "Ya. Alat hanya menerjemahkan nilai — kunci, hierarki dan array sepenuhnya dipertahankan."
+          "q": "Mesin terjemahan dan ukuran file apa yang didukung oleh penerjemah JSON ini?",
+          "a": "Penerjemah JSON i18n berbasis peramban. 30+ mesin: Google versi gratis (tanpa konfigurasi), DeepSeek, Claude, GPT, Gemini, DeepL, Azure, Qwen-MT, ditambah titik akhir yang kompatibel dengan OpenAI (Ollama / LM Studio / vLLM mandiri). Lima mode: semua kunci, simpul tertentu (JSONPath), Terjemahkan hanya bidang yang dipilih, Terjemahkan per entri, dan penggabungan multibahasa i18n. Cache IndexedDB untuk build inkremental — hanya kunci yang diubah yang memanggil API lagi."
         },
         {
           "q": "Bagaimana jika perlu menerjemahkan Markdown atau file subtitle alih-alih JSON i18n?",
-          "a": "Untuk dokumen Markdown (.md, .mdx), gunakan [Penerjemah Markdown](../md-translator) — mempertahankan blok kode, rumus LaTeX, dan metadata Front Matter. Untuk file subtitle (SRT/ASS/VTT/SBV/LRC), gunakan [Penerjemah Subtitle](../subtitle-translator) — mempertahankan timecode dan tag style ASS. Ketiga alat terjemahan berbagi konfigurasi mesin dan cache terjemahan yang sama, jadi berpindah antar alat tidak memerlukan setup ulang."
+          "a": "Untuk dokumen Markdown (.md, .markdown), gunakan [Penerjemah Markdown](../md-translator) — mempertahankan blok kode, rumus LaTeX, dan metadata Front Matter. Untuk file subtitle (SRT/ASS/VTT/SBV/LRC), gunakan [Penerjemah Subtitle](../subtitle-translator) — mempertahankan timecode dan tag style ASS. Ketiga alat terjemahan berbagi konfigurasi mesin dan cache terjemahan yang sama, jadi berpindah antar alat tidak memerlukan setup ulang."
         },
         {
-          "q": "Apakah konten JSON diunggah ke server? Apakah privasi aman untuk file besar?",
-          "a": "Sepenuhnya sisi klien: pembacaan JSON, parsing, dan permintaan terjemahan semua terjadi di browser Anda — konten asli tidak pernah menyentuh server kami. Permintaan mesin LLM langsung dari browser Anda ke endpoint API yang Anda konfigurasi (OpenAI, DeepSeek, dll.), dan API Key hanya disimpan di localStorage browser lokal. Cache terjemahan menggunakan IndexedDB browser dan mendukung pembaruan inkremental antar build — hanya kunci yang berubah memicu panggilan API baru, menghemat biaya."
+          "q": "Ke mana data saya dikirim saat menerjemahkan JSON?",
+          "a": "Peramban membaca dan mengurai berkas JSON serta menyimpan terjemahan sementara di IndexedDB. Pada koneksi langsung, teks yang diterjemahkan dikirim ke endpoint layanan. Di situs statis, DeepL dan NVIDIA secara bawaan memakai proksi EdgeOne. Jika API situs yang sama diaktifkan, permintaan melewati API tersebut. DeepLX secara bawaan memakai proksi pihak ketiga. Layanan LLM yang didukung dapat memakai relai bawaan atau relai khusus sesuai pengaturan. Kunci API yang diperlukan ikut dikirim bersama permintaan, termasuk saat menggunakan proksi atau relai."
         }
       ],
       "features": [
@@ -438,7 +476,7 @@
     },
     "dataBatch": {
       "title": "Pemrosesan Data Batch",
-      "description": "Pemrosesan data Excel batch — deduplikasi, ekstraksi kolom, gabung teks, aturan berurutan"
+      "description": "Tempel data tabel untuk menghapus duplikat berdasarkan dua kolom pertama dan mengekstrak kolom ketiga. Jika kolom kedua bernilai Approved, kolom ketiga juga dipakai untuk menentukan duplikat."
     },
     "textJoiner": {
       "title": "Penggabung Teks",
@@ -512,7 +550,7 @@
     "title": "ToolsByAI - Peralatan Data & Terjemahan AI untuk Developer",
     "description": "ToolsByAI: 20 alat open source untuk menerjemahkan subtitle, Markdown, dan JSON i18n. Tanpa instalasi, berbasis browser.",
     "homeTitle": "Suite ToolsByAI",
-    "homeDescription": "20 alat untuk terjemahan, teks, JSON, dan konversi data. Tingkatkan efisiensi pengembang dan kreator.",
+    "homeDescription": "Proses teks dan berkas sekaligus agar lebih sedikit waktu terpakai untuk mengedit baris demi baris dan menyalin berulang kali.",
     "ogTitle": "ToolsByAI - Peralatan Data & Terjemahan AI untuk Developer",
     "ogDescription": "ToolsByAI: 20 alat open source untuk menerjemahkan subtitle, Markdown, dan JSON i18n. Tanpa instalasi, berbasis browser."
   },
@@ -677,7 +715,6 @@
   },
   "NotFound": {
     "title": "Halaman Tidak Ditemukan",
-    "description": "Halaman yang Anda kunjungi tidak ada atau telah dipindahkan.",
-    "goHome": "Kembali ke Beranda"
+    "description": "Halaman yang Anda kunjungi tidak ada atau telah dipindahkan."
   }
 }

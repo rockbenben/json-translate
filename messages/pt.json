@@ -15,7 +15,7 @@
     "presetEmptyHint": "Nenhum glossário ainda — clique em + para criar",
     "presetNew": "Novo glossário",
     "presetRename": "Renomear",
-    "presetDelete": "Excluir",
+    "presetDelete": "Excluir glossário",
     "presetDeleteConfirm": "Excluir este glossário?",
     "presetNamePlaceholder": "Nome do glossário (ex.: uma série)",
     "edit": "Editar termos",
@@ -50,14 +50,27 @@
     "ignoredSourceLangCodes": "Códigos de idioma de destino idênticos ao idioma de origem ignorados: {codes}",
     "partialExportFailed": "Falha ao exportar alguns idiomas: {items}",
     "userGuide": "Guia do Usuário",
-    "apiKeyPrivacy": "Salva apenas neste navegador; nunca sincronizada com um servidor.",
+    "apiKeyPrivacy": "A chave é salva neste navegador e enviada ao serviço escolhido. Se houver um proxy integrado ou personalizado, ele também recebe a chave e o texto.",
     "dragAndDropText": "Clique ou arraste um arquivo aqui para enviar",
+    "dropFilesHere": "Solte os arquivos aqui",
+    "uploadFile": "Enviar",
     "supportedFormats": "Formatos suportados:",
+    "unsupportedFileFormat": "Formato de arquivo não suportado: {files} (suportados: {formats})",
     "configuration": "Configuração",
     "operation": "Operação",
     "optional": "Opcional",
     "pleaseWait": "Por favor, aguarde...",
-    "pasteUploadContent": "Ou digite/cole o texto aqui",
+    "batchProcessing": "Processando {current}/{total}: {fileName}",
+    "batchResult": "Processamento em lote concluído. Foram gerados {exported} de {total} arquivos.",
+    "browserDownloadRequested": "Enviado ao navegador para download: {fileName}",
+    "emptyResult": "Processamento concluído. O resultado está vazio.",
+    "loadExample": "Carregar Exemplo",
+    "fileEncoding": "Codificação do arquivo",
+    "resetDefaults": "Restaurar Padrões",
+    "selectPreset": "Selecionar predefinição",
+    "lineCount": "{count} linhas",
+    "apiKey": "Chave de API",
+    "pasteUploadContent": "Digite ou cole texto, ou arraste e solte arquivos aqui",
     "example": "Exemplo",
     "sourceLanguage": "Idioma de Origem",
     "targetLanguage": "Idioma de Destino",
@@ -113,7 +126,7 @@
     "sameLanguageTarget": "Idiomas de origem e destino iguais; destino ajustado automaticamente para",
     "sameLanguageSource": "Idiomas de origem e destino iguais; origem ajustada automaticamente para",
     "enterApiKey": "Insira a chave API ou mude para API Gratuita.",
-    "enterApiUrl": "Por favor, configure a URL da API em \"Mais configurações do provedor\".",
+    "enterApiUrl": "Por favor, configure a URL da API em \"Configurações do serviço de tradução\".",
     "serviceUnavailable": "{service} está temporariamente inacessível — verifique a rede e o endereço do serviço, tente novamente mais tarde ou mude para outro serviço de tradução.",
     "serviceUnavailableSwitched": "{service} está temporariamente inacessível — mudamos automaticamente para {fallback}. Verifique o serviço original e, se estiver tudo certo, selecione-o novamente em Configurações.",
     "noFileUploaded": "Por favor, envie um arquivo primeiro.",
@@ -121,13 +134,15 @@
     "noSourceText": "Por favor, insira ou cole o texto.",
     "textExtracted": "Texto extraído, ",
     "sourceArea": "Área de Entrada",
-    "resultArea": "Área de Resultado",
     "translationMode": "Modo de Tradução",
     "textProcessed": "Processamento Concluído",
     "updateCount": "Entradas atualizadas",
     "startProcess": "Iniciar",
     "result": "Resultado",
     "exportSettingTooltip": "Exportar configuração para arquivo",
+    "exportSettingsShare": "Exportar configurações para compartilhar",
+    "exportSettingsBackup": "Backup com credenciais",
+    "exportSettingsBackupWarning": "Este arquivo contém chaves de API e configurações de conexão em texto simples. Mantenha-o privado.",
     "importSettingTooltip": "Importar configuração de arquivo",
     "exportSettingSuccess": "Configurações exportadas",
     "exportSettingError": "Falha ao exportar, tente novamente",
@@ -178,7 +193,7 @@
     "apiStatusFailed": "Falha na conexão",
     "apiStatusTimeout": "Tempo de conexão esgotado",
     "testConnection": "Testar conexão",
-    "moreProviderSettings": "Mais configurações do provedor",
+    "translationServiceSettings": "Configurações do serviço de tradução",
     "format": "Formatar",
     "formatTooltip": "Formatar: remover linhas vazias e espaços no início/fim",
     "resultToSource": "Resultado ➔ Original",
@@ -221,14 +236,12 @@
     "errorHint429": "Limite de requisições excedido, tente novamente mais tarde",
     "errorHint456": "Cota de tradução esgotada neste período",
     "errorHint5xx": "Erro do servidor, tente novamente mais tarde",
-    "errorHintRelay": "Erro de rede (possivelmente CORS) — ative o \"Relay da API\" em \"Mais configurações do provedor\"",
-    "errorHintRelay403": "A API retornou 403 Forbidden — ative o \"Relay da API\" em \"Mais configurações do provedor\"",
+    "errorHintRelay": "Erro de rede (possivelmente CORS) — ative o \"Relay da API\" em \"Configurações do serviço de tradução\"",
+    "errorHintRelay403": "A API retornou 403 Forbidden — ative o \"Relay da API\" em \"Configurações do serviço de tradução\"",
     "errorHintCors": "Não foi possível acessar este endereço — verifique o endereço e se o serviço permite requisições de origem cruzada (CORS). Gateways auto-hospedados e modelos locais precisam habilitar isso, ou use o seu próprio Relay da API",
     "errorHintGeminiKey": "Não foi possível conectar ao Gemini: verifique primeiro sua rede (algumas redes não alcançam diretamente os serviços do Google). Se a rede estiver bem, desde 19/06/2026 o Google rejeita chaves de API sem restrições — gere novamente sua chave no AI Studio (restrita por padrão) ou adicione uma restrição de Gemini API à chave antiga no Console do Google Cloud",
     "rateLimitCooldown": "Limite de requisições atingido — pausando brevemente, repetiremos automaticamente",
     "faqHeading": "Perguntas frequentes",
-    "homeIndexEyebrow": "Índice",
-    "homeCategoryEyebrow": "{n} categorias",
     "openNavigation": "Abrir navegação",
     "goHome": "Ir para a página inicial",
     "primaryNav": "Navegação principal",
@@ -240,7 +253,24 @@
     "selectLanguage": "Selecionar idioma",
     "noMatchFound": "Nenhum resultado",
     "backToTop": "Voltar ao topo",
-    "exportOptions": "Opções de exportação"
+    "exportOptions": "Opções de exportação",
+    "searchToolsPlaceholder": "Pesquisar ferramentas ou formatos (SRT, Markdown, JSON)...",
+    "quickJump": "Acesso rápido",
+    "recentTools": "Usadas recentemente",
+    "pinnedTools": "Fixadas",
+    "pinTool": "Fixar ferramenta",
+    "unpinTool": "Desafixar ferramenta",
+    "featuredTranslation": "Tradução com IA",
+    "trustOpenSource": "Gratuito e código aberto",
+    "trustLocalFirst": "Processamento local no navegador",
+    "trustMultiEngine": "30+ mecanismos de IA",
+    "footerTagline": "Gratuito e código aberto · Processamento local no seu navegador",
+    "commandPaletteHint": "↑↓ Navegar · Enter Abrir · Esc Fechar",
+    "progressProbing": "Verificando conexão…",
+    "progressRateLimited": "Limite atingido, pausando…",
+    "resumeTranslation": "Retomar tradução",
+    "retranslate": "Traduzir novamente",
+    "batchFilesExported": "{count} arquivos exportados"
   },
   "JSON": {
     "selectiveStructureHint": "Esta estrutura não é compatível com este modo. É necessário: nome da entrada → objeto → campos de texto. Para arquivos de idioma simples, use “{allMode}”; para arrays ou estruturas mais profundas, use “{fieldMode}” ou “{nodeMode}”.",
@@ -261,7 +291,15 @@
     "notAnArray": "Esta ferramenta precisa de um array JSON; o nível superior não é um array.",
     "invalidPathKey": "Caminho ou chave inválida",
     "nonStringMatch": "Os nós correspondentes não são strings; nada foi modificado",
+    "zipExportPending": "Falha ao exportar o ZIP. As traduções foram mantidas.",
+    "retryZipExport": "Tentar exportar o ZIP novamente",
+    "placeholderSyntax": "Sintaxe dos espaços reservados",
+    "placeholderOff": "Desativado",
+    "placeholderChanged": "A tradução alterou ou removeu marcadores",
+    "invalidIcuSource": "O texto de origem contém sintaxe de plural ou de seleção ICU inválida. O texto original foi mantido.",
+    "unsafeJsonNumber": "Este número JSON mudaria durante a exportação",
     "bigIntPrecision": "Inteiros além do intervalo seguro detectados; a saída pode perder precisão",
+    "roundedJsonNumber": "Decimais de alta precisão detectados; os valores podem ser arredondados ao exportar",
     "invalidOutputKey": "Campo de destino inválido (o campo de destino já deve existir)",
     "invalidInputKey": "Campo de origem inválido",
     "inputKey": "Campo de origem",
@@ -270,6 +308,9 @@
     "outputKeyExample": "ex.: ar.prompt",
     "deleteMapping": "Excluir Mapeamento",
     "addMapping": "Adicionar Mapeamento",
+    "mappingMissingTargets": "Itens ignorados por falta do campo de destino: {count}.",
+    "mappingTargetType": "O destino deve conter uma string ou null",
+    "mappingTargetConflict": "Várias origens apontam para o mesmo destino",
     "inputOutputKeyMissing": "Os campos de origem e destino não podem ficar vazios",
     "fieldNameMissing": "Os nomes dos campos de correspondência e de atualização não podem estar vazios.",
     "keyToTranslate": "Campos para traduzir",
@@ -295,7 +336,6 @@
     "resetCache": "Limpar Cache",
     "resetCacheSuccess": "Cache de tradução limpo",
     "resetCacheFail": "Falha ao limpar o cache de tradução",
-    "resetConfig": "Restaurar Padrões",
     "testConfig": "Testar API",
     "testConfigTooltip": "Verificar configuração de API atual",
     "testConfigSuccess": "Config API Válida",
@@ -331,7 +371,7 @@
     "delayTime": "Atraso",
     "delayTimeExtra": "Tempo de espera entre requisições consecutivas. Aumente se você é limitado com frequência",
     "useRelay": "Relay da API",
-    "useRelayTooltip": "Ative o relay de API se encontrar erros de CORS ou 403. As requisições passam pelo relay a caminho do provedor; ele apenas encaminha, sem armazenar nada.",
+    "useRelayTooltip": "Quando ativada, a solicitação de tradução passa pelo proxy antes de chegar ao provedor.",
     "useRelayCustomUrl": "Endpoint personalizado em uso: o relay público integrado só encaminha endereços que ele declara, portanto este endereço nunca é enviado para lá — as solicitações vão diretas. Para passar por um relay, ative o interruptor e insira abaixo o endereço do seu próprio relay.",
     "useRelayLocalOnly": "Endereço local ou de rede privada: somente esta máquina o alcança, um relay não chega até ele — a opção não tem efeito neste endpoint.",
     "relayBase": "Endereço do relay",
@@ -340,7 +380,6 @@
     "reasoningEffort": "Esforço de raciocínio",
     "reasoningEffortExtra": "Off desativa o pensamento (padrão); ativá-lo geralmente é mais preciso, mas mais lento e consome mais tokens. Modelos personalizados também oferecem Auto = seguir o padrão integrado do modelo (use apenas se Off causar erro de API).",
     "reasoningEffortNoOff": "Este provedor não permite desativar o raciocínio: Min envia o nível mais baixo, que continua raciocinando e sendo cobrado. Níveis mais altos costumam ser mais precisos, porém mais lentos e caros. Modelos personalizados também oferecem Auto = seguir o padrão do próprio modelo.",
-    "presetSelect": "Selecionar predefinição",
     "presetSave": "Salvar como nova predefinição",
     "presetDelete": "Excluir predefinição atual",
     "presetNamePlaceholder": "Nome da predefinição (ex.: Legendas / Documentação técnica)",
@@ -363,9 +402,12 @@
     "globalPrompts": "Prompts LLM (globais)",
     "globalPromptsExtra": "Todos os serviços LLM compartilham esses prompts; alternar de serviço não os redefinirá",
     "credentialsGroup": "Credenciais",
-    "modelGroup": "Modelo",
     "callParamsGroup": "Parâmetros de chamada",
-    "temperature": "Temperatura"
+    "temperature": "Temperatura",
+    "serviceConfigTab": "Config. do serviço",
+    "searchProviders": "Buscar provedores...",
+    "filterAll": "Todos",
+    "noMatchingProviders": "Nenhum provedor encontrado"
   },
   "tools": {
     "subtitleTranslator": {
@@ -379,12 +421,8 @@
       "metaDescription": "Tradutor JSON i18n com 30+ motores IA: DeepSeek, Claude, GPT, DeepL. Modos: global, JSONPath, campos selecionados, entradas, agregação.",
       "faq": [
         {
-          "q": "Quais motores de tradução e tamanhos de arquivo este tradutor JSON suporta?",
-          "a": "Tradutor JSON i18n do lado do navegador: a fonte nunca sai da sua máquina, a chave API permanece em localStorage. 30+ motores: Google versão gratuita (zero config), DeepSeek, Claude, GPT, Gemini, DeepL, Azure, Qwen-MT, mais qualquer endpoint compatível com OpenAI (Ollama / LM Studio / vLLM auto-hospedado). Cinco modos: todas as chaves, nó especificado (JSONPath), Traduzir apenas os campos selecionados, Traduzir por item e mesclagem multilíngue i18n. Cache IndexedDB para builds incrementais — somente chaves alteradas chamam a API."
-        },
-        {
-          "q": "Para traduzir JSON, usar tradução automática ou tradução IA/LLM? Como escolher?",
-          "a": "Escolha pelo comprimento do valor JSON: curto → MT, longo → IA/LLM. Para strings curtas de UI (rótulos de botões, itens de menu, mensagens de erro), a tradução automática serve — a versão gratuita do Google custa zero (limite de 5000 caracteres por chamada), DeepL e Azure Translate lidam bem com idiomas europeus. Para textos mais longos (descrições de produtos, tutoriais) use IA/LLM: DeepSeek é o melhor custo-benefício, GPT-5.4 Mini como alternativa; Claude Sonnet gerencia a terminologia mais confiavelmente — adicione um glossário no Prompt de Sistema para fixar nomes de marcas, SKUs e termos de API. As configurações do motor podem ser compartilhadas com [Tradutor de Legendas](../subtitle-translator) e [Tradutor Markdown](../md-translator)."
+          "q": "As chaves e estrutura JSON são preservadas após a tradução?",
+          "a": "Sim. A ferramenta traduz apenas os valores — chaves, hierarquia e arrays são totalmente preservados. Os arquivos traduzidos funcionam diretamente em React, Vue e outros frameworks i18n."
         },
         {
           "q": "Suporta os formatos JSON de next-intl, i18next, vue-i18n e react-intl?",
@@ -399,16 +437,16 @@
           "a": "O modo 'Nós Especificados' aceita expressões JSONPath padrão: `$.products[*].name` traduz o campo name de todos os produtos, `$..title` traduz recursivamente todos os campos title; múltiplos caminhos são separados por vírgulas. Combinado com o modo de mapeamento avançado de 'Traduzir apenas os campos selecionados', você também pode gravar resultados em novos campos (ex: `name` → `name_pt`) mantendo o original. Aviso: nomes de chave com pontos (.) são interpretados como caminhos aninhados — evite."
         },
         {
-          "q": "As chaves e estrutura JSON são preservadas após a tradução?",
-          "a": "Sim. A ferramenta traduz apenas os valores — chaves, hierarquia e arrays são totalmente preservados. Os arquivos traduzidos funcionam diretamente em React, Vue e outros frameworks i18n."
+          "q": "Quais motores de tradução e tamanhos de arquivo este tradutor JSON suporta?",
+          "a": "Tradutor JSON i18n no navegador. 30+ motores: Google versão gratuita (zero config), DeepSeek, Claude, GPT, Gemini, DeepL, Azure, Qwen-MT, mais qualquer endpoint compatível com OpenAI (Ollama / LM Studio / vLLM auto-hospedado). Cinco modos: todas as chaves, nó especificado (JSONPath), Traduzir apenas os campos selecionados, Traduzir por item e mesclagem multilíngue i18n. Cache IndexedDB para builds incrementais — somente chaves alteradas chamam a API."
         },
         {
           "q": "E se eu precisar traduzir Markdown ou legendas em vez de JSON i18n?",
-          "a": "Para documentos Markdown (.md, .mdx), use o [Tradutor Markdown](../md-translator) — preserva blocos de código, fórmulas LaTeX e metadados Front Matter. Para arquivos de legenda (SRT/ASS/VTT/SBV/LRC), use o [Tradutor de Legendas](../subtitle-translator) — preserva timecodes e tags de estilo ASS. As três ferramentas compartilham a mesma configuração de motores e cache de tradução, então alternar entre elas não exige reconfiguração."
+          "a": "Para documentos Markdown (.md, .markdown), use o [Tradutor Markdown](../md-translator) — preserva blocos de código, fórmulas LaTeX e metadados Front Matter. Para arquivos de legenda (SRT/ASS/VTT/SBV/LRC), use o [Tradutor de Legendas](../subtitle-translator) — preserva timecodes e tags de estilo ASS. As três ferramentas compartilham a mesma configuração de motores e cache de tradução, então alternar entre elas não exige reconfiguração."
         },
         {
-          "q": "O conteúdo JSON é enviado para o seu servidor? A privacidade está garantida para arquivos grandes?",
-          "a": "Totalmente no navegador: leitura, análise e requisições de tradução do JSON acontecem no seu navegador — o conteúdo original nunca passa pelos nossos servidores. As requisições aos motores LLM vão diretamente do seu navegador para o endpoint de API configurado (OpenAI, DeepSeek, etc.), e as API Keys ficam armazenadas apenas no localStorage local. O cache de tradução usa IndexedDB do navegador e suporta atualizações incrementais entre builds — apenas as chaves alteradas geram novas chamadas de API, economizando custo."
+          "q": "Para onde vão meus dados ao traduzir JSON?",
+          "a": "O navegador lê e analisa o arquivo JSON e guarda as traduções no cache do IndexedDB. Na conexão direta, o texto a traduzir é enviado ao endpoint do serviço. No site estático, DeepL e NVIDIA usam por padrão um proxy da EdgeOne. Quando a API do mesmo site está habilitada, as solicitações passam por ela. DeepLX usa por padrão um proxy de terceiros. Os serviços LLM compatíveis podem usar o relay integrado ou um relay personalizado, conforme as configurações. A chave de API necessária é enviada junto à solicitação, inclusive quando há um proxy ou relay no caminho."
         }
       ],
       "features": [
@@ -442,7 +480,7 @@
     },
     "dataBatch": {
       "title": "Processador de dados em lote",
-      "description": "Processamento em lote de dados Excel — deduplicação, extração de colunas, fusão, regras encadeadas"
+      "description": "Cole os dados de uma tabela para remover duplicatas com base nas duas primeiras colunas e extrair a terceira. Se a segunda coluna contiver Approved, a terceira também entra na comparação para remover duplicatas."
     },
     "textJoiner": {
       "title": "Unificador de Texto",
@@ -512,7 +550,7 @@
     "title": "ToolsByAI - Ferramentas de IA e Dados para Desenvolvedores",
     "description": "ToolsByAI: 20 ferramentas open source grátis para tradução de legendas, Markdown, JSON i18n e processamento em lote. 30+ motores IA.",
     "homeTitle": "Suíte ToolsByAI",
-    "homeDescription": "20 ferramentas para tradução, texto, JSON e conversão de dados. Impulsione a eficiência de desenvolvedores e criadores.",
+    "homeDescription": "Processe textos e arquivos em lote e poupe o tempo de editar linha por linha e repetir o mesmo copiar e colar.",
     "ogTitle": "ToolsByAI - Ferramentas de IA e Dados para Desenvolvedores",
     "ogDescription": "ToolsByAI: 20 ferramentas open source grátis para tradução de legendas, Markdown, JSON i18n e processamento em lote. 30+ motores IA."
   },
@@ -677,7 +715,6 @@
   },
   "NotFound": {
     "title": "Página não encontrada",
-    "description": "A página que você visitou não existe ou foi movida.",
-    "goHome": "Voltar à página inicial"
+    "description": "A página que você visitou não existe ou foi movida."
   }
 }

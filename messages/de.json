@@ -15,7 +15,7 @@
     "presetEmptyHint": "Kein Glossar vorhanden — auf + klicken zum Erstellen",
     "presetNew": "Neues Glossar",
     "presetRename": "Umbenennen",
-    "presetDelete": "Löschen",
+    "presetDelete": "Glossar löschen",
     "presetDeleteConfirm": "Dieses Glossar löschen?",
     "presetNamePlaceholder": "Glossarname (z. B. eine Serie)",
     "edit": "Begriffe bearbeiten",
@@ -50,14 +50,27 @@
     "ignoredSourceLangCodes": "Zielsprachcodes, die der Quellsprache entsprechen, wurden ignoriert: {codes}",
     "partialExportFailed": "Export einiger Sprachen fehlgeschlagen: {items}",
     "userGuide": "Benutzerhandbuch",
-    "apiKeyPrivacy": "Wird nur in diesem Browser gespeichert und nie mit einem Server synchronisiert.",
+    "apiKeyPrivacy": "Der Schlüssel bleibt in diesem Browser gespeichert und wird an den gewählten Dienst gesendet. Bei Weiterleitung erhält auch der Proxy den Schlüssel und den zu übersetzenden Text.",
     "dragAndDropText": "Klicken oder Datei hierher ziehen zum Hochladen",
+    "dropFilesHere": "Dateien hier ablegen",
+    "uploadFile": "Hochladen",
     "supportedFormats": "Unterstützte Formate:",
+    "unsupportedFileFormat": "Nicht unterstütztes Dateiformat: {files} (unterstützt: {formats})",
     "configuration": "Konfiguration",
     "operation": "Operation",
     "optional": "Optional",
     "pleaseWait": "Bitte warten...",
-    "pasteUploadContent": "Oder Text hier eingeben/einfügen",
+    "batchProcessing": "Verarbeite {current}/{total}: {fileName}",
+    "batchResult": "Stapelverarbeitung abgeschlossen. {exported} von {total} Dateien ausgegeben.",
+    "browserDownloadRequested": "Zum Download an den Browser übergeben: {fileName}",
+    "emptyResult": "Verarbeitung abgeschlossen. Das Ergebnis ist leer.",
+    "loadExample": "Beispiel laden",
+    "fileEncoding": "Dateikodierung",
+    "resetDefaults": "Standard wiederherstellen",
+    "selectPreset": "Voreinstellung wählen",
+    "lineCount": "{count} Zeilen",
+    "apiKey": "API-Schlüssel",
+    "pasteUploadContent": "Text eingeben oder einfügen, oder Dateien hierher ziehen",
     "example": "Beispiel",
     "sourceLanguage": "Quellsprache",
     "targetLanguage": "Zielsprache",
@@ -117,7 +130,7 @@
     "sameLanguageTarget": "Quell- und Zielsprache sind gleich; Zielsprache automatisch angepasst auf",
     "sameLanguageSource": "Quell- und Zielsprache sind gleich; Quellsprache automatisch angepasst auf",
     "enterApiKey": "API-Schlüssel eingeben oder zur kostenlosen API wechseln.",
-    "enterApiUrl": "Bitte konfigurieren Sie die API-URL in „Weitere Provider-Einstellungen“.",
+    "enterApiUrl": "Bitte konfigurieren Sie die API-URL in „Einstellungen für Übersetzungsdienste“.",
     "serviceUnavailable": "{service} ist vorübergehend nicht erreichbar — prüfen Sie Netzwerk und Dienstadresse, versuchen Sie es später erneut oder wechseln Sie zu einem anderen Übersetzungsdienst.",
     "serviceUnavailableSwitched": "{service} ist vorübergehend nicht erreichbar — automatisch zu {fallback} gewechselt. Prüfen Sie den Dienst und wechseln Sie in den Einstellungen zurück, wenn Sie ihn weiter nutzen möchten.",
     "noFileUploaded": "Bitte laden Sie zuerst eine Datei hoch.",
@@ -125,7 +138,6 @@
     "noSourceText": "Bitte Text eingeben oder einfügen.",
     "textExtracted": "Text extrahiert, ",
     "sourceArea": "Eingabebereich",
-    "resultArea": "Ergebnisbereich",
     "translationMode": "Übersetzungsmodus",
     "textProcessed": "Verarbeitung abgeschlossen",
     "updateCount": "Aktualisierte Einträge",
@@ -141,6 +153,9 @@
     "replaceText": "Text ersetzen",
     "generateJson": "JSON generieren",
     "exportSettingTooltip": "Konfiguration in Datei exportieren",
+    "exportSettingsShare": "Teilbare Einstellungen exportieren",
+    "exportSettingsBackup": "Sicherung mit Zugangsdaten",
+    "exportSettingsBackupWarning": "Diese Datei enthält API-Schlüssel und Verbindungseinstellungen im Klartext. Bewahren Sie sie privat auf.",
     "importSettingTooltip": "Konfiguration aus Datei importieren",
     "exportSettingSuccess": "Einstellungen exportiert",
     "exportSettingError": "Export fehlgeschlagen, bitte erneut versuchen",
@@ -191,7 +206,7 @@
     "apiStatusFailed": "Verbindung fehlgeschlagen",
     "apiStatusTimeout": "Zeitüberschreitung der Verbindung",
     "testConnection": "Verbindung testen",
-    "moreProviderSettings": "Weitere Provider-Einstellungen",
+    "translationServiceSettings": "Einstellungen für Übersetzungsdienste",
     "networkUnavailable": "Der Übersetzungsdienst ist vorübergehend nicht erreichbar — möglicherweise ein Netzwerkproblem oder der Dienst hat einen kurzen Aussetzer. Versuchen Sie es später erneut oder wechseln Sie zu einem anderen Übersetzungsdienst.",
     "translationTimeout": "Die Übersetzungsanfrage hat das Zeitlimit überschritten — möglicherweise ein langsames Netzwerk oder der Dienst braucht zu lange zum Antworten. Versuche es später erneut oder wechsle zu einem anderen Übersetzungsdienst.",
     "translationTimeoutLocal": "Zeitüberschreitung bei der Übersetzung mit dem lokalen Modell. Häufige Ursachen: Die Parallelität übersteigt die parallelen Slots deines lokalen Servers, sodass Anfragen dort bis zur Zeitüberschreitung warten; oder das Modell hängt in einer Wiederholungsschleife (meist falsche Ausgangssprache). Verringere bei diesem Dienst „Aufrufparameter → Parallele Zeilen“ oder erhöhe „Erweiterte Einstellungen → Zeitüberschreitung“, und prüfe, ob die gewählte Ausgangssprache zum Text passt.",
@@ -221,14 +236,12 @@
     "errorHint429": "Anfragelimit überschritten, bitte später erneut versuchen",
     "errorHint456": "Übersetzungskontingent für diesen Zeitraum aufgebraucht",
     "errorHint5xx": "Serverfehler, bitte später erneut versuchen",
-    "errorHintRelay": "Netzwerkfehler (möglicherweise CORS) — aktivieren Sie „API-Relay“ unter „Weitere Provider-Einstellungen“",
-    "errorHintRelay403": "Die API hat 403 Forbidden zurückgegeben — aktivieren Sie „API-Relay“ unter „Weitere Provider-Einstellungen“",
+    "errorHintRelay": "Netzwerkfehler (möglicherweise CORS) — aktivieren Sie „API-Relay“ unter „Einstellungen für Übersetzungsdienste“",
+    "errorHintRelay403": "Die API hat 403 Forbidden zurückgegeben — aktivieren Sie „API-Relay“ unter „Einstellungen für Übersetzungsdienste“",
     "errorHintCors": "Diese Adresse ist nicht erreichbar — prüfen Sie die Adresse und ob der Dienst Cross-Origin-Anfragen (CORS) erlaubt. Eigene Gateways und lokale Modelle müssen das selbst aktivieren, oder nutzen Sie Ihr eigenes API-Relay",
     "errorHintGeminiKey": "Gemini nicht erreichbar: Prüfen Sie zuerst Ihr Netzwerk (manche Netzwerke erreichen Google-Dienste nicht direkt). Ist das Netzwerk in Ordnung, lehnt Google seit dem 19.06.2026 uneingeschränkte API-Schlüssel ab — erstellen Sie Ihren Schlüssel in AI Studio neu (standardmäßig eingeschränkt) oder fügen Sie dem alten Schlüssel in der Google Cloud Console eine Gemini-API-Einschränkung hinzu",
     "rateLimitCooldown": "Anfragelimit erreicht — kurze Pause, automatischer neuer Versuch",
     "faqHeading": "Häufige Fragen",
-    "homeIndexEyebrow": "Index",
-    "homeCategoryEyebrow": "{n} Kategorien",
     "openNavigation": "Navigation öffnen",
     "goHome": "Zur Startseite",
     "primaryNav": "Hauptnavigation",
@@ -240,7 +253,24 @@
     "selectLanguage": "Sprache auswählen",
     "noMatchFound": "Kein Treffer",
     "backToTop": "Zurück nach oben",
-    "exportOptions": "Exportoptionen"
+    "exportOptions": "Exportoptionen",
+    "searchToolsPlaceholder": "Tools oder Formate suchen (SRT, Markdown, JSON)...",
+    "quickJump": "Schnellzugriff",
+    "recentTools": "Zuletzt verwendet",
+    "pinnedTools": "Angeheftet",
+    "pinTool": "Tool anheften",
+    "unpinTool": "Anheften aufheben",
+    "featuredTranslation": "KI-Übersetzung",
+    "trustOpenSource": "Kostenlos & Open Source",
+    "trustLocalFirst": "Lokale Browser-Verarbeitung",
+    "trustMultiEngine": "30+ KI-Engines",
+    "footerTagline": "Kostenlos & Open Source · Verarbeitung läuft lokal im Browser",
+    "commandPaletteHint": "↑↓ Wählen · Enter Öffnen · Esc Schließen",
+    "progressProbing": "Verbindung wird geprüft…",
+    "progressRateLimited": "Ratenlimit erreicht, Pause…",
+    "resumeTranslation": "Übersetzung fortsetzen",
+    "retranslate": "Erneut übersetzen",
+    "batchFilesExported": "{count} Dateien exportiert"
   },
   "JSON": {
     "selectiveStructureHint": "Dieser Modus unterstützt diese Struktur nicht. Er benötigt Eintragsname → Objekt → Textfelder. Verwenden Sie für flache Sprachdateien „{allMode}“, für Arrays oder tiefere Verschachtelungen „{fieldMode}“ oder „{nodeMode}“.",
@@ -261,7 +291,15 @@
     "notAnArray": "Dieses Werkzeug braucht ein JSON-Array; die oberste Ebene ist kein Array.",
     "invalidPathKey": "Ungültiger Pfad oder Schlüsselname",
     "nonStringMatch": "Die gefundenen Knoten sind keine Zeichenketten; nichts wurde geändert",
+    "zipExportPending": "ZIP-Export fehlgeschlagen. Die Übersetzungen wurden beibehalten.",
+    "retryZipExport": "ZIP-Export erneut versuchen",
+    "placeholderSyntax": "Platzhaltersyntax",
+    "placeholderOff": "Aus",
+    "placeholderChanged": "In der Übersetzung wurden Platzhalter geändert oder entfernt",
+    "invalidIcuSource": "Der Ausgangstext enthält eine ungültige ICU-Plural- oder Auswahlsyntax. Der Originaltext wurde beibehalten.",
+    "unsafeJsonNumber": "Diese JSON-Zahl würde sich beim Export ändern",
     "bigIntPrecision": "Ganzzahlen außerhalb des sicheren Bereichs erkannt; die Ausgabe kann an Präzision verlieren",
+    "roundedJsonNumber": "Dezimalzahlen mit hoher Genauigkeit erkannt; Werte können beim Export gerundet werden",
     "invalidOutputKey": "Ungültiges Zielfeld (Zielfeld muss bereits existieren)",
     "invalidInputKey": "Ungültiges Quellfeld",
     "inputKey": "Quellfeld",
@@ -270,6 +308,9 @@
     "outputKeyExample": "z. B. ar.prompt",
     "deleteMapping": "Mapping löschen",
     "addMapping": "Mapping hinzufügen",
+    "mappingMissingTargets": "Übersprungene Einträge wegen fehlender Zielfelder: {count}.",
+    "mappingTargetType": "Zuordnungsziele müssen eine Zeichenfolge oder null enthalten",
+    "mappingTargetConflict": "Mehrere Quellen sind demselben Ziel zugeordnet",
     "inputOutputKeyMissing": "Quell- und Zielfeld dürfen nicht leer sein",
     "fieldNameMissing": "Die Namen der Zuordnungs- und Aktualisierungsfelder dürfen nicht leer sein.",
     "keyToTranslate": "Zu übersetzende Felder",
@@ -295,7 +336,6 @@
     "resetCache": "Cache löschen",
     "resetCacheSuccess": "Übersetzungscache gelöscht",
     "resetCacheFail": "Übersetzungs-Cache konnte nicht geleert werden",
-    "resetConfig": "Standard wiederherstellen",
     "testConfig": "API testen",
     "testConfigTooltip": "Prüfen, ob aktuelle API-Konfiguration gültig ist",
     "testConfigSuccess": "API-Konfiguration gültig",
@@ -331,7 +371,7 @@
     "delayTime": "Verzögerungszeit",
     "delayTimeExtra": "Wartezeit zwischen aufeinanderfolgenden Anfragen. Erhöhen, wenn Sie häufig in die Ratenbegrenzung geraten",
     "useRelay": "API-Relay",
-    "useRelayTooltip": "Aktiviere das API-Relay bei CORS- oder 403-Fehlern. Anfragen laufen dann über das Relay zum Provider – es leitet nur weiter und speichert nichts.",
+    "useRelayTooltip": "Bei aktivierter Weiterleitung geht die Übersetzungsanfrage zuerst an den Proxy und dann an den Anbieter.",
     "useRelayCustomUrl": "Benutzerdefinierter Endpunkt in Verwendung: Das eingebaute öffentliche Relay leitet nur von ihm deklarierte Adressen weiter, daher wird diese Adresse nie dorthin gesendet — Anfragen gehen direkt. Um über ein Relay zu gehen, aktivieren Sie den Schalter und tragen Sie unten Ihre eigene Relay-Adresse ein.",
     "useRelayLocalOnly": "Lokale oder private Adresse: Nur dieser Rechner erreicht sie, ein Relay kommt nicht hin – bei dieser Adresse bleibt der Schalter wirkungslos.",
     "relayBase": "Relay-Adresse",
@@ -340,7 +380,6 @@
     "reasoningEffort": "Reasoning-Aufwand",
     "reasoningEffortExtra": "Off deaktiviert das Denken (Standard); aktiviert ist es meist genauer, aber langsamer und verbraucht mehr Tokens. Benutzerdefinierte Modelle bieten zudem Auto = der modelleigenen Voreinstellung folgen (nur verwenden, wenn Off einen API-Fehler verursacht).",
     "reasoningEffortNoOff": "Dieser Anbieter unterstützt kein vollständiges Abschalten des Reasonings — Min sendet seine niedrigste Stufe, es wird also weiterhin nachgedacht und abgerechnet. Höhere Stufen sind meist genauer, aber langsamer und teurer. Benutzerdefinierte Modelle bieten zusätzlich Auto = dem Standard des Modells folgen.",
-    "presetSelect": "Voreinstellung wählen",
     "presetSave": "Als neue Voreinstellung speichern",
     "presetDelete": "Aktuelle Voreinstellung löschen",
     "presetNamePlaceholder": "Voreinstellungsname (z. B. Untertitel / Technische Doku)",
@@ -363,9 +402,12 @@
     "globalPrompts": "LLM-Prompts (global)",
     "globalPromptsExtra": "Alle LLM-Dienste teilen sich diese Prompts; ein Dienstwechsel setzt sie nicht zurück",
     "credentialsGroup": "Zugangsdaten",
-    "modelGroup": "Modell",
     "callParamsGroup": "Aufrufparameter",
-    "temperature": "Temperatur"
+    "temperature": "Temperatur",
+    "serviceConfigTab": "Dienst-Konfig.",
+    "searchProviders": "Anbieter suchen...",
+    "filterAll": "Alle",
+    "noMatchingProviders": "Keine passenden Anbieter"
   },
   "tools": {
     "subtitleTranslator": {
@@ -379,12 +421,8 @@
       "metaDescription": "JSON-i18n-Übersetzer, 30+ KI-Engines: DeepSeek, Claude, GPT, DeepL. Modi: global, JSONPath, ausgewählte Felder, Einträge, Aggregation.",
       "faq": [
         {
-          "q": "Welche Übersetzungs-Engines und Dateigrößen unterstützt dieser JSON-Übersetzer?",
-          "a": "Browser-seitiger JSON-i18n-Übersetzer: Quelle verlässt nie Ihren Rechner, API-Key bleibt in localStorage. 30+ Engines: Googles Gratis-Version (Zero-Config), DeepSeek, Claude, GPT, Gemini, DeepL, Azure, Qwen-MT und alle OpenAI-kompatiblen Endpunkte (Ollama / LM Studio / vLLM self-hosted). Fünf Modi: alle Schlüssel, Knoten-spezifisch (JSONPath), Nur ausgewählte Felder übersetzen, Eintragsweise Übersetzung und i18n-Mehrsprachen-Zusammenführung. IndexedDB-Cache für inkrementelle Builds – nur geänderte Schlüssel rufen die API erneut auf."
-        },
-        {
-          "q": "JSON-Übersetzung: Maschinelle Übersetzung oder KI/LLM verwenden? Wie wählt man?",
-          "a": "Wählen Sie nach JSON-Wertlänge: kurz → MT, lang → KI/LLM. Für kurze UI-Strings (Button-Beschriftungen, Menüpunkte, Fehlermeldungen) reicht maschinelle Übersetzung — die kostenlose Google-Version kostet nichts (Limit 5000 Zeichen pro Anfrage), DeepL und Azure Translate handhaben europäische Sprachen gut. Für längere Texte (Produktbeschreibungen, Tutorials) nutzen Sie KI/LLM: DeepSeek bietet das beste Preis-Leistungs-Verhältnis, GPT-5.4 Mini als Alternative; Claude Sonnet handhabt Terminologie am zuverlässigsten — fügen Sie ein Glossar im System-Prompt hinzu, um Markennamen, SKUs und API-Begriffe zu schützen. Die Engine-Konfiguration kann mit [Untertitel-Übersetzer](../subtitle-translator) und [Markdown-Übersetzer](../md-translator) geteilt werden."
+          "q": "Bleiben JSON-Schlüssel und Verschachtelung nach der Übersetzung erhalten?",
+          "a": "Ja. Das Tool übersetzt nur Werte — Schlüssel, Verschachtelungshierarchie und Array-Strukturen bleiben vollständig erhalten. Übersetzte Dateien funktionieren direkt in React, Vue und anderen i18n-Frameworks."
         },
         {
           "q": "Werden die JSON-Formate von next-intl, i18next, vue-i18n und react-intl unterstützt?",
@@ -399,16 +437,16 @@
           "a": "Der Modus „Bestimmte Knoten“ akzeptiert Standard-JSONPath-Ausdrücke: `$.products[*].name` übersetzt das name-Feld jedes Produkts, `$..title` übersetzt rekursiv alle title-Felder; mehrere Pfade werden durch Kommas getrennt. In Kombination mit dem erweiterten Mapping-Modus von „Nur ausgewählte Felder übersetzen“ können Sie Übersetzungsergebnisse auch in neue Felder schreiben (z. B. `name` → `name_de`), während das Original erhalten bleibt. Hinweis: Schlüsselnamen mit Punkten (.) werden als verschachtelte Pfade fehlinterpretiert – bitte vermeiden."
         },
         {
-          "q": "Bleiben JSON-Schlüssel und Verschachtelung nach der Übersetzung erhalten?",
-          "a": "Ja. Das Tool übersetzt nur Werte — Schlüssel, Verschachtelungshierarchie und Array-Strukturen bleiben vollständig erhalten. Übersetzte Dateien funktionieren direkt in React, Vue und anderen i18n-Frameworks."
+          "q": "Welche Übersetzungs-Engines und Dateigrößen unterstützt dieser JSON-Übersetzer?",
+          "a": "JSON-i18n-Übersetzer für den Browser. 30+ Engines: Googles Gratis-Version (Zero-Config), DeepSeek, Claude, GPT, Gemini, DeepL, Azure, Qwen-MT und alle OpenAI-kompatiblen Endpunkte (Ollama / LM Studio / vLLM self-hosted). Fünf Modi: alle Schlüssel, Knoten-spezifisch (JSONPath), Nur ausgewählte Felder übersetzen, Eintragsweise Übersetzung und i18n-Mehrsprachen-Zusammenführung. IndexedDB-Cache für inkrementelle Builds – nur geänderte Schlüssel rufen die API erneut auf."
         },
         {
           "q": "Was, wenn ich Markdown- oder Untertitel-Dateien statt i18n-JSON übersetzen muss?",
-          "a": "Für Markdown-Dokumente (.md, .mdx) nutzen Sie [Markdown-Übersetzer](../md-translator) — bewahrt Codeblöcke, LaTeX-Formeln und Front-Matter-Metadaten. Für Untertiteldateien (SRT/ASS/VTT/SBV/LRC) nutzen Sie [Untertitel-Übersetzer](../subtitle-translator) — bewahrt Timecodes und ASS-Style-Tags. Alle drei Übersetzungstools teilen sich dieselben Engine-Konfigurationen und denselben Übersetzungs-Cache, sodass beim Wechsel keine neue Einrichtung nötig ist."
+          "a": "Für Markdown-Dokumente (.md, .markdown) nutzen Sie [Markdown-Übersetzer](../md-translator) — bewahrt Codeblöcke, LaTeX-Formeln und Front-Matter-Metadaten. Für Untertiteldateien (SRT/ASS/VTT/SBV/LRC) nutzen Sie [Untertitel-Übersetzer](../subtitle-translator) — bewahrt Timecodes und ASS-Style-Tags. Alle drei Übersetzungstools teilen sich dieselben Engine-Konfigurationen und denselben Übersetzungs-Cache, sodass beim Wechsel keine neue Einrichtung nötig ist."
         },
         {
-          "q": "Werden JSON-Inhalte auf Ihren Server hochgeladen? Ist der Datenschutz bei großen Dateien sicher?",
-          "a": "Vollständig clientseitig: JSON-Lesen, Parsen und Übersetzungsanfragen erfolgen ausschließlich in Ihrem Browser — Originalinhalte berühren niemals unsere Server. LLM-Engine-Anfragen gehen direkt von Ihrem Browser an Ihren konfigurierten API-Endpunkt (OpenAI, DeepSeek usw.), API Keys werden nur im lokalen localStorage gespeichert. Der Übersetzungs-Cache nutzt browserbasiertes IndexedDB und unterstützt inkrementelle Updates zwischen Builds — nur geänderte Schlüssel lösen neue API-Aufrufe aus und sparen Kosten."
+          "q": "Wohin werden meine Daten bei der JSON-Übersetzung gesendet?",
+          "a": "Der Browser liest und parst die JSON-Datei und speichert Übersetzungen in IndexedDB zwischen. Bei einer Direktverbindung geht der zu übersetzende Text an den Endpunkt des Dienstes. DeepL und NVIDIA verwenden auf der statischen Website standardmäßig einen EdgeOne-Proxy. Ist die API auf derselben Website aktiviert, laufen die Anfragen darüber. DeepLX verwendet standardmäßig einen Drittanbieter-Proxy. Unterstützte LLM-Dienste können je nach Einstellung den integrierten oder einen eigenen Relay-Dienst verwenden. Ein erforderlicher API-Schlüssel wird mitgesendet, auch über einen Proxy oder Relay-Dienst."
         }
       ],
       "features": [
@@ -442,7 +480,7 @@
     },
     "dataBatch": {
       "title": "Batch-Datenprozessor",
-      "description": "Excel-Stapelverarbeitung — Deduplizierung, Spaltenextraktion, Textverbindung, mehrere Regeln in Reihenfolge"
+      "description": "Tabellendaten einfügen, Duplikate anhand der ersten beiden Spalten entfernen und die dritte Spalte extrahieren. Steht in Spalte zwei Approved, zählt auch Spalte drei für die Duplikatprüfung."
     },
     "textJoiner": {
       "title": "Text-Zusammenführer",
@@ -512,7 +550,7 @@
     "title": "ToolsByAI | Kostenlose KI-Dev- & Übersetzungstools",
     "description": "ToolsByAI: 20 Open-Source-Tools für Untertitel-, Markdown- und JSON-i18n-Übersetzung. Ohne Installation, im Browser.",
     "homeTitle": "ToolsByAI Werkzeugkasten",
-    "homeDescription": "20 Tools für Übersetzung, Text, JSON und Datenkonvertierung. Effizienzsteigerung für Entwickler und Creator.",
+    "homeDescription": "Bearbeite Texte und Dateien im Stapel und spare dir das Ändern einzelner Zeilen und ständiges Kopieren und Einfügen.",
     "ogTitle": "ToolsByAI | Kostenlose KI-Dev- & Übersetzungstools",
     "ogDescription": "ToolsByAI: 20 Open-Source-Tools für Untertitel-, Markdown- und JSON-i18n-Übersetzung. Ohne Installation, im Browser."
   },
@@ -677,7 +715,6 @@
   },
   "NotFound": {
     "title": "Seite nicht gefunden",
-    "description": "Die aufgerufene Seite existiert nicht oder wurde verschoben.",
-    "goHome": "Zur Startseite"
+    "description": "Die aufgerufene Seite existiert nicht oder wurde verschoben."
   }
 }
