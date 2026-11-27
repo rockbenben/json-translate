@@ -8,6 +8,7 @@ import { TranslationProvider } from "@/app/components/TranslationContext";
 import { getDocUrl } from "@/app/utils";
 import ToolPage from "@/app/components/styled/ToolPage";
 import ApiSettingsDrawer from "@/app/components/ApiSettingsDrawer";
+import TranslationHistory from "@/app/components/TranslationHistory";
 
 const ClientPage = () => {
   const tJson = useTranslations("JSON");
@@ -16,7 +17,7 @@ const ClientPage = () => {
 
   return (
     <TranslationProvider>
-      <ToolPage showExportFolder icon={<TranslationOutlined />} toolKey="jsonTranslate" description={tJson("clientDescription")} guideUrl={userGuideUrl}>
+      <ToolPage showExportFolder icon={<TranslationOutlined />} toolKey="jsonTranslate" description={tJson("clientDescription")} guideUrl={userGuideUrl} extra={<TranslationHistory tool="json" />}>
         <JSONTranslator />
       </ToolPage>
       <ApiSettingsDrawer />

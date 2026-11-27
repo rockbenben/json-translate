@@ -17,13 +17,15 @@ import { useExportFilename } from "@/app/hooks/useExportFilename";
 import { useRevealResult } from "@/app/hooks/useRevealResult";
 import { estimateZipBytes, finalizeBatchZip, ZIP_MAX_ESTIMATED_BYTES, type ZipEntry, zipEntriesBytes } from "@/app/hooks/translation/batchZip";
 
-import { pairingAncestors, filterObjectPropertyMatches, downloadFile, describeError, describeExport, isAbortError, isCascadedAbort, isNetworkError, stripJsonWrapper, applyRemoveCharsToLines, getFileTypePresetConfig, splitTopLevelCommas, joinLanguageCount, collectStringFieldNames } from "@/app/utils";
+import { downloadFile, describeError, describeExport, isAbortError, isCascadedAbort, isNetworkError, applyRemoveCharsToLines, getFileTypePresetConfig, joinLanguageCount } from "@/app/utils";
 import KeyMappingInput from "@/app/components/KeyMappingInput";
 import JSONFieldInput from "@/app/components/JSONFieldInput";
-import { collectJsonPaths, preprocessJson, isJsonObject } from "@/app/utils/jsonUtils";
-import { queryJsonNodePath } from "@/app/utils/jsonPathUtils";
+import { collectJsonPaths, collectStringFieldNames, preprocessJson, isJsonObject, stripJsonWrapper } from "@/app/utils/jsonUtils";
+import { filterObjectPropertyMatches, pairingAncestors, queryJsonNodePath, splitTopLevelCommas } from "@/app/utils/jsonPathUtils";
 import { inspectSelectiveJson } from "./selectiveJson";
 import { inspectJsonNumbers } from "@/app/lib/translation/formats/jsonNumbers";
+import type { TranslationTiming } from "@/app/lib/translation/pipeline";
+import { createTranslationHistoryRecorder } from "@/app/lib/storage/translationHistory";
 import { jsonValuePolicy, type JsonPlaceholderMode } from "@/app/lib/translation/formats/jsonPlaceholders";
 import { useLanguageOptions } from "@/app/components/languages";
 import LanguageSelector from "@/app/components/LanguageSelector";
@@ -209,7 +211,7 @@ const JSONTranslator = () => {
   type CollectedNode = { value: string; write: (v: string) => void };
 
   // 收集完成后的执行半段,五个模式共用。
-  const translateCollected = async (nodes: CollectedNode[], currentTargetLang: string) => {
+  const translateCollected = async (nodes: CollectedNode[], currentTargetLang: string, onTiming: (timing: TranslationTiming) => void) => {
     if (nodes.length === 0) return;
     const softFilled = new Set<number>();
     // documentType=undefined + independent=true:JSON 值必须逐值往返,两条批
@@ -226,7 +228,7 @@ const JSONTranslator = () => {
       0,
       1,
       undefined,
-      { collectSoftFilled: softFilled, valuePolicy },
+      { fileName: multipleFiles[0]?.name || "translated.json", collectSoftFilled: softFilled, valuePolicy, onTiming },
       true,
     );
     // 软填槽位【不写回】:引擎对失败行回填原文,但本工具的输出字段 ≠ 输入字段
@@ -593,7 +595,9 @@ const JSONTranslator = () => {
         return;
       }
       if (rounded) message.warning(`${tJson("roundedJsonNumber")} · ${rounded}`);
-      setSourceText(JSON.stringify(originalJsonObject, null, 2));
+      const formattedSource = JSON.stringify(originalJsonObject, null, 2);
+      setSourceText(formattedSource);
+      const captureHistory = createTranslationHistoryRecorder("json", formattedSource);
 
       // 失败面板重试(runRetry)下只跑还需要处理的语言:本轮 allResults 在末尾
       // merge 进 translationResults,成功语言的 Export-All 条目/已下载文件都保
@@ -660,6 +664,7 @@ const JSONTranslator = () => {
       if (translateMode === "i18nMode" && multiLanguageMode) {
         const previous = isScopedRetry() ? translationResults.combined : undefined;
         const jsonObject: JsonValue = previous ? JSON.parse(previous) : originalJsonObject;
+        const history = captureHistory();
 
         // 逐语言隔离失败(与下方非 i18n 分支一致):此前一个语言抛错会把
         // 已完成语言的全部翻译一起丢弃 —— 现在失败语言记入面板,完成的
@@ -671,7 +676,7 @@ const JSONTranslator = () => {
           try {
             const nodes = collectSafely(() => collectI18n(jsonObject, currentTargetLang));
             if (!nodes) return;
-            await translateCollected(nodes, currentTargetLang);
+            await translateCollected(nodes, currentTargetLang, history.onTiming);
           } catch (error: unknown) {
             reportLangFailure(error, currentTargetLang);
           }
@@ -687,6 +692,7 @@ const JSONTranslator = () => {
         // 无条件的 setTranslationResults(allResults) —— 直接 set 会被空对象立刻
         // 覆盖(state 批处理取末次写),Export All 按钮永远不出现。
         allResults.combined = resultText;
+        history.enqueue(resultText);
 
         // Handle direct export if enabled
         if (directExport) {
@@ -727,14 +733,15 @@ const JSONTranslator = () => {
               return collectI18n(root.v, currentTargetLang);
             });
             if (!nodes) break;
-            await translateCollected(nodes, currentTargetLang);
+            const history = captureHistory();
+            await translateCollected(nodes, currentTargetLang, history.onTiming);
 
             // removeChars is applied per-translation (applyRemoveChars at each
             // write-back), NOT to this serialized string — see applyRemoveChars.
             const resultText = JSON.stringify(root.v, null, 2);
-
             // Store result for this language
             allResults[currentTargetLang] = resultText;
+            history.enqueue(resultText);
 
             // If direct export is enabled, download the file immediately
             if (directExport) {
