@@ -15,7 +15,7 @@ interface KeyMappingInputProps {
 }
 
 const KeyMappingInput: React.FC<KeyMappingInputProps> = ({ keyMappings = [], setKeyMappings, suggestions = [] }) => {
-  const t = useTranslations("JSON");
+  const t = useTranslations("json");
 
   const deleteMapping = (id: number) => {
     if (keyMappings.length > 1) {

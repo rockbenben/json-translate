@@ -11,7 +11,7 @@ import ApiSettingsDrawer from "@/app/components/ApiSettingsDrawer";
 import TranslationHistory from "@/app/components/TranslationHistory";
 
 const ClientPage = () => {
-  const tJson = useTranslations("JSON");
+  const tJson = useTranslations("JSONTranslator");
   const locale = useLocale();
   const userGuideUrl = getDocUrl("guide/translation/json-translate/index.html", locale);
 

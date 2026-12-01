@@ -22,7 +22,7 @@ import type { JsonValue } from "@/app/types";
  */
 export const useParseJson = ({ warnOnPrecisionLoss = true } = {}) => {
   const { message } = App.useApp();
-  const tJson = useTranslations("JSON");
+  const tJson = useTranslations("json");
   return (text: string): JsonValue | null => {
     let value: JsonValue;
     try {

@@ -1,0 +1,897 @@
+import JSON5 from "json5";
+import { JSONPath } from "jsonpath-plus";
+import type { JsonObject, JsonPathNode, JsonValue, KeyMapping } from "@/app/types";
+import { inspectJsonNumbers, maskInexactRecordIds } from "@/app/lib/translation/formats/jsonNumbers";
+import type { JsonPlaceholderMode } from "@/app/lib/translation/formats/jsonPlaceholders";
+import { filterObjectPropertyMatches, isAmbiguousJsonPathKey, pairingAncestors, queryJsonNodePath, splitTopLevelCommas } from "@/app/utils/jsonPathUtils";
+import { isJsonObject, preprocessJson } from "@/app/utils/jsonUtils";
+import { inspectSelectiveJson } from "./selectiveJson";
+
+export type TranslateMode = "allKeys" | "nodeKeys" | "keyMapping" | "selectiveKey" | "i18nMode";
+
+export interface JsonPreviewItem {
+  path: string;
+  value: string;
+  targetPath?: string;
+}
+
+export type JsonConfigStatus =
+  | "ready"
+  | "emptySelection"
+  | "invalidConfig"
+  | "structureMismatch"
+  | "missingI18nSource";
+
+export interface JsonInspection {
+  format: "JSON" | "JSON5" | "invalid";
+  canFormat: boolean;
+  totalStrings: number | null;
+  matchedCount: number | null;
+  previewItems: JsonPreviewItem[];
+  placeholderCount: number;
+  numberWarning: { kind: "unsafe" | "rounded"; detail: string } | null;
+  configStatus: JsonConfigStatus;
+  suggestedMode: TranslateMode | null;
+  topLevelNodePaths: string[];
+  i18nSourceField: string;
+  tooLargeForPreview: boolean;
+}
+
+export interface InspectJsonParams {
+  sourceText: string;
+  translateMode: TranslateMode;
+  sourceLanguage: string;
+  targetLangs: string[];
+  nodeKeysPath: string;
+  showSimpleInput: boolean;
+  simpleInputKey: string;
+  keyMappings: KeyMapping[];
+  selectiveStartKey: string;
+  selectiveField: string;
+  placeholderMode: JsonPlaceholderMode;
+}
+
+const PREVIEW_SIZE_LIMIT = 512 * 1024;
+const PREVIEW_DEPTH_LIMIT = 64;
+const MAX_PREVIEW_ITEMS = 60;
+const MAX_NODE_CHIPS = 16;
+const MAX_PAIR_ROWS = 2000;
+const PLACEHOLDER_HINT_REGEX = /\{\{[^{}\r\n]+\}\}|\{[^{}\r\n]+\}/;
+
+function exceedsPreviewDepth(root: JsonValue): boolean {
+  const pending = [{ value: root, depth: 0 }];
+  while (pending.length > 0) {
+    const { value, depth } = pending.pop()!;
+    if (value === null || typeof value !== "object") continue;
+    if (depth >= PREVIEW_DEPTH_LIMIT) return true;
+    for (const child of Object.values(value)) {
+      if (child !== null && typeof child === "object") {
+        pending.push({ value: child, depth: depth + 1 });
+      }
+    }
+  }
+  return false;
+}
+
+const isRecordShape = (root: JsonValue): boolean =>
+  isJsonObject(root) &&
+  Object.values(root).some((record) => isJsonObject(record) && Object.values(record).some((v) => typeof v === "string"));
+
+const isI18nShape = (root: JsonValue, sourceField: string): boolean => {
+  let found = false;
+  const walk = (node: JsonValue): void => {
+    if (found || typeof node !== "object" || node === null) return;
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    const record = node as Record<string, JsonValue>;
+    if (typeof record[sourceField] === "string") {
+      found = true;
+      return;
+    }
+    Object.values(record).forEach(walk);
+  };
+  walk(root);
+  return found;
+};
+
+const formatDisplayPath = (rawPath: string): string => {
+  if (!rawPath || rawPath === "$") return "$";
+  return rawPath.replace(/^\$\./, "").replace(/^\$/, "");
+};
+
+const extractTopLevelNodePaths = (root: JsonValue): string[] => {
+  if (!isJsonObject(root)) return [];
+  const paths: string[] = [];
+  for (const key of Object.keys(root)) {
+    if (isAmbiguousJsonPathKey(key)) continue;
+    paths.push(`$['${key}']`);
+    if (paths.length >= MAX_NODE_CHIPS) break;
+  }
+  return paths;
+};
+
+export function inspectJsonSource(params: InspectJsonParams): JsonInspection | null {
+  const {
+    sourceText,
+    translateMode,
+    sourceLanguage,
+    targetLangs,
+    nodeKeysPath,
+    showSimpleInput,
+    simpleInputKey,
+    keyMappings,
+    selectiveStartKey,
+    selectiveField,
+    placeholderMode,
+  } = params;
+
+  if (!sourceText.trim()) return null;
+
+  const i18nSourceField = sourceLanguage === "auto" ? "en" : sourceLanguage;
+
+  const emptyInspection: JsonInspection = {
+    format: "JSON",
+    canFormat: false,
+    totalStrings: null,
+    matchedCount: null,
+    previewItems: [],
+    placeholderCount: 0,
+    numberWarning: null,
+    configStatus: "ready",
+    suggestedMode: null,
+    topLevelNodePaths: [],
+    i18nSourceField,
+    tooLargeForPreview: false,
+  };
+  if (sourceText.length > PREVIEW_SIZE_LIMIT) return { ...emptyInspection, tooLargeForPreview: true };
+
+  let parsed: JsonValue;
+  let format: "JSON" | "JSON5" | "invalid" = "JSON";
+  try {
+    parsed = JSON.parse(sourceText) as JsonValue;
+  } catch {
+    try {
+      parsed = preprocessJson(sourceText);
+      format = "JSON5";
+    } catch {
+      return { ...emptyInspection, format: "invalid", configStatus: "invalidConfig" };
+    }
+  }
+
+  // JSON.parse accepts deeper documents than pretty-printing or JSONPath can traverse.
+  if (exceedsPreviewDepth(parsed)) return { ...emptyInspection, format, tooLargeForPreview: true };
+
+  const numInfo = inspectJsonNumbers(sourceText);
+  const numberWarning = numInfo.unsafe
+    ? { kind: "unsafe" as const, detail: numInfo.unsafe }
+    : numInfo.rounded
+      ? { kind: "rounded" as const, detail: numInfo.rounded }
+      : null;
+
+  const canFormat = !numInfo.unsafe && sourceText.trim() !== JSON.stringify(parsed, null, 2);
+
+  const allNodes: JsonPathNode[] =
+    typeof parsed === "string"
+      ? []
+      : (JSONPath({ path: "$..*", json: parsed, resultType: "all" }) as JsonPathNode[]);
+
+  const stringLeafNodes = allNodes.filter((n) => typeof n.value === "string");
+  const totalStrings = typeof parsed === "string" ? 1 : stringLeafNodes.length;
+  const topLevelNodePaths = extractTopLevelNodePaths(parsed);
+
+  let matchedItems: JsonPreviewItem[] = [];
+  let configStatus: JsonConfigStatus = "ready";
+  let suggestedMode: TranslateMode | null = null;
+
+  if (translateMode === "allKeys") {
+    if (typeof parsed === "string") {
+      matchedItems = [{ path: "$", value: parsed }];
+    } else {
+      matchedItems = stringLeafNodes.map((node) => ({
+        path: formatDisplayPath(node.path),
+        value: node.value as string,
+      }));
+    }
+    if (matchedItems.length === 0) configStatus = "emptySelection";
+  } else if (translateMode === "nodeKeys") {
+    const paths = splitTopLevelCommas(nodeKeysPath).map((p) => p.trim()).filter(Boolean);
+    if (paths.length === 0) {
+      configStatus = "emptySelection";
+    } else {
+      const pathNodes: JsonPathNode[] = [];
+      let hasInvalid = false;
+      for (const raw of paths) {
+        const matches = queryJsonNodePath(raw, parsed);
+        if (!matches) {
+          hasInvalid = true;
+          break;
+        }
+        pathNodes.push(...matches);
+      }
+      if (hasInvalid || pathNodes.length === 0) {
+        configStatus = "invalidConfig";
+      } else {
+        const leaves: JsonPathNode[] = [];
+        for (const node of pathNodes) {
+          if (typeof node.value === "string") {
+            leaves.push(node);
+            continue;
+          }
+          if (typeof node.value !== "object" || node.value == null) continue;
+          const descendants = JSONPath({ path: "$..*", json: node.value, resultType: "all" }) as JsonPathNode[];
+          for (const d of descendants) leaves.push(d);
+        }
+        const seen = new WeakMap<object, Set<string>>();
+        for (const node of leaves) {
+          if (typeof node.value !== "string") continue;
+          const props = seen.get(node.parent) ?? new Set<string>();
+          const prop = String(node.parentProperty);
+          if (props.has(prop)) continue;
+          props.add(prop);
+          seen.set(node.parent, props);
+          matchedItems.push({ path: formatDisplayPath(node.path), value: node.value });
+        }
+        if (matchedItems.length === 0) configStatus = "emptySelection";
+      }
+    }
+  } else if (translateMode === "keyMapping") {
+    const activeMappings: KeyMapping[] = showSimpleInput
+      ? splitTopLevelCommas(simpleInputKey)
+          .map((k) => k.trim())
+          .filter(Boolean)
+          .filter((k, idx, arr) => arr.indexOf(k) === idx)
+          .map((k, idx) => ({ inputKey: k, outputKey: k, id: idx + 1 }))
+      : keyMappings;
+
+    const filledMappings = activeMappings.filter((m) => m.inputKey && m.outputKey);
+    if (filledMappings.length === 0) {
+      configStatus = "emptySelection";
+    } else {
+      const nodesByKey = new Map<string, JsonPathNode[]>();
+      const nodesForKey = (key: string) => {
+        const cached = nodesByKey.get(key);
+        if (cached) return cached;
+        const matches = JSONPath({ path: `$..${key}`, json: parsed, resultType: "all" }) as JsonPathNode[];
+        const filtered = filterObjectPropertyMatches(matches, key);
+        nodesByKey.set(key, filtered);
+        return filtered;
+      };
+
+      const writers = new Map<JsonPathNode["parent"], Map<JsonPathNode["parentProperty"], JsonPathNode>>();
+      let invalidTarget = false;
+
+      for (const { inputKey, outputKey } of filledMappings) {
+        const inputNodes = nodesForKey(inputKey);
+        const outputNodes = nodesForKey(outputKey);
+        if (inputNodes.length === 0) continue;
+
+        const ancestor = pairingAncestors(inputKey, outputKey);
+        const outputByParent = new Map(outputNodes.map((n) => [ancestor.output(n.path), n]));
+        if (outputByParent.size !== outputNodes.length) continue;
+
+        for (const inNode of inputNodes) {
+          if (typeof inNode.value !== "string") continue;
+          const outNode = outputByParent.get(ancestor.input(inNode.path));
+          if (!outNode) continue;
+          if (outNode.value !== null && typeof outNode.value !== "string") {
+            invalidTarget = true;
+            break;
+          }
+          let byProp = writers.get(outNode.parent);
+          if (!byProp) {
+            byProp = new Map();
+            writers.set(outNode.parent, byProp);
+          }
+          const prev = byProp.get(outNode.parentProperty);
+          if (prev) {
+            if (prev.parent === inNode.parent && prev.parentProperty === inNode.parentProperty) continue;
+            invalidTarget = true;
+            break;
+          }
+          byProp.set(outNode.parentProperty, inNode);
+          matchedItems.push({
+            path: formatDisplayPath(inNode.path),
+            value: inNode.value,
+            targetPath: inNode.path === outNode.path ? undefined : formatDisplayPath(outNode.path),
+          });
+        }
+        if (invalidTarget) break;
+      }
+
+      if (invalidTarget) {
+        configStatus = "invalidConfig";
+        matchedItems = [];
+      } else if (matchedItems.length === 0) {
+        configStatus = "invalidConfig";
+      }
+    }
+  } else if (translateMode === "selectiveKey") {
+    const inspection = inspectSelectiveJson(parsed, selectiveStartKey);
+    if (!inspection.supported) {
+      configStatus = "structureMismatch";
+      suggestedMode = isI18nShape(parsed, i18nSourceField) ? "i18nMode" : "allKeys";
+    } else if (inspection.startMissing) {
+      configStatus = "invalidConfig";
+    } else {
+      const keys = selectiveField
+        .replace(/，/g, ",")
+        .split(",")
+        .map((k) => k.trim())
+        .filter(Boolean);
+      if (keys.length === 0) {
+        configStatus = "emptySelection";
+      } else {
+        const rootRecord = parsed as Record<string, Record<string, JsonValue>>;
+        const objectKeys = Object.keys(rootRecord);
+        const startIdx = selectiveStartKey ? objectKeys.indexOf(selectiveStartKey) : 0;
+        const relevantKeys = startIdx === -1 ? objectKeys : objectKeys.slice(startIdx);
+        let anyMissingField = false;
+        for (const fieldKey of keys) {
+          const foundForField = relevantKeys
+            .map((entryKey) => ({
+              entryKey,
+              val: isJsonObject(rootRecord[entryKey]) ? rootRecord[entryKey][fieldKey] : undefined,
+            }))
+            .filter((entry): entry is { entryKey: string; val: string } => typeof entry.val === "string");
+          if (foundForField.length === 0) {
+            anyMissingField = true;
+            break;
+          }
+          for (const entry of foundForField) {
+            matchedItems.push({ path: `${entry.entryKey}.${fieldKey}`, value: entry.val });
+          }
+        }
+        if (anyMissingField) {
+          configStatus = "invalidConfig";
+          matchedItems = [];
+        }
+      }
+    }
+  } else if (translateMode === "i18nMode") {
+    let sourceFieldFound = false;
+    const collect = (obj: JsonValue, prefix: string): void => {
+      if (typeof obj !== "object" || obj === null) return;
+      if (Array.isArray(obj)) {
+        obj.forEach((child, idx) => collect(child, `${prefix}[${idx}]`));
+        return;
+      }
+      const record = obj as Record<string, JsonValue>;
+      const sourceVal = record[i18nSourceField];
+      if (typeof sourceVal === "string") {
+        sourceFieldFound = true;
+        if (targetLangs.some((lang) => record[lang] == null)) {
+          const pathPrefix = prefix ? `${prefix}.` : "";
+          matchedItems.push({ path: `${pathPrefix}${i18nSourceField}`, value: sourceVal });
+        }
+      }
+      for (const [k, v] of Object.entries(record)) {
+        if (typeof v === "object" && v !== null) {
+          collect(v, prefix ? `${prefix}.${k}` : k);
+        }
+      }
+    };
+    collect(parsed, "");
+    if (!sourceFieldFound) {
+      configStatus = "missingI18nSource";
+      suggestedMode = isRecordShape(parsed) ? "selectiveKey" : "allKeys";
+    }
+  }
+
+  let placeholderCount = 0;
+  if (placeholderMode !== "off") {
+    for (const item of matchedItems) {
+      if (PLACEHOLDER_HINT_REGEX.test(item.value)) placeholderCount++;
+    }
+  }
+
+  return {
+    format,
+    canFormat,
+    totalStrings,
+    matchedCount: matchedItems.length,
+    previewItems: matchedItems.slice(0, MAX_PREVIEW_ITEMS),
+    placeholderCount,
+    numberWarning,
+    configStatus,
+    suggestedMode,
+    topLevelNodePaths,
+    i18nSourceField,
+    tooLargeForPreview: false,
+  };
+}
+
+export type JsonSegment = string | number;
+
+export interface JsonLeafPair {
+  id: string;
+  path: string;
+  segments: JsonSegment[];
+  source: string;
+  translated: string;
+  changed: boolean;
+}
+
+export interface JsonPairsExtraction {
+  pairs: JsonLeafPair[];
+  total: number;
+  changedCount: number;
+  truncated: boolean;
+}
+
+const getAtSegments = (root: JsonValue | undefined, segments: JsonSegment[]): JsonValue | undefined => {
+  let cur: JsonValue | undefined = root;
+  for (const seg of segments) {
+    if (cur === null || typeof cur !== "object") return undefined;
+    if (Array.isArray(cur)) {
+      if (typeof seg !== "number") return undefined;
+      cur = cur[seg];
+    } else {
+      cur = (cur as Record<string, JsonValue>)[String(seg)];
+    }
+  }
+  return cur;
+};
+
+export const formatSegmentsPath = (segments: JsonSegment[]): string => {
+  if (segments.length === 0) return "$";
+  return segments
+    .map((seg, idx) => (typeof seg === "number" ? `[${seg}]` : idx === 0 ? seg : `.${seg}`))
+    .join("");
+};
+
+export function extractJsonLeafPairs(
+  sourceText: string,
+  translatedText: string,
+  options?: { i18nSourceField?: string },
+): JsonPairsExtraction {
+  if (!translatedText.trim() || translatedText.length > PREVIEW_SIZE_LIMIT) {
+    return { pairs: [], total: 0, changedCount: 0, truncated: translatedText.length > PREVIEW_SIZE_LIMIT };
+  }
+
+  let targetRoot: JsonValue;
+  try {
+    targetRoot = JSON.parse(translatedText) as JsonValue;
+  } catch {
+    return { pairs: [], total: 0, changedCount: 0, truncated: false };
+  }
+  let sourceRoot: JsonValue | undefined;
+  if (sourceText.trim() && sourceText.length <= PREVIEW_SIZE_LIMIT) {
+    try {
+      sourceRoot = JSON.parse(sourceText) as JsonValue;
+    } catch {
+      try {
+        sourceRoot = preprocessJson(sourceText);
+      } catch {
+        sourceRoot = undefined;
+      }
+    }
+  }
+
+  const pairs: JsonLeafPair[] = [];
+  let total = 0;
+  let changedCount = 0;
+  let truncatedByDepth = false;
+  const i18nSourceField = options?.i18nSourceField;
+
+  const walk = (node: JsonValue, segments: JsonSegment[]): void => {
+    if (typeof node === "string") {
+      total++;
+      const sameSlot = getAtSegments(sourceRoot, segments);
+      let sourceVal = typeof sameSlot === "string" ? sameSlot : "";
+      if (sameSlot === undefined && i18nSourceField && segments.length > 0 && typeof segments[segments.length - 1] === "string") {
+        const parentSlot = getAtSegments(sourceRoot, segments.slice(0, -1));
+        if (parentSlot && isJsonObject(parentSlot) && typeof parentSlot[i18nSourceField] === "string") {
+          sourceVal = parentSlot[i18nSourceField] as string;
+        }
+      }
+      const changed = sourceVal !== "" ? sourceVal !== node : true;
+      if (changed) changedCount++;
+      if (pairs.length < MAX_PAIR_ROWS) {
+        pairs.push({
+          id: JSON.stringify(segments),
+          path: formatSegmentsPath(segments),
+          segments: [...segments],
+          source: sourceVal,
+          translated: node,
+          changed,
+        });
+      }
+      return;
+    }
+
+    if (typeof node !== "object" || node === null) return;
+    if (segments.length >= PREVIEW_DEPTH_LIMIT) {
+      truncatedByDepth = true;
+      return;
+    }
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) {
+        walk(node[i], [...segments, i]);
+      }
+      return;
+    }
+    for (const [key, value] of Object.entries(node)) {
+      walk(value, [...segments, key]);
+    }
+  };
+
+  walk(targetRoot, []);
+
+  return {
+    pairs,
+    total,
+    changedCount,
+    truncated: truncatedByDepth || total > MAX_PAIR_ROWS,
+  };
+}
+
+type MatchedContainer =
+  | { kind: "array"; index: number }
+  | { kind: "object"; expectingKey: boolean; keyMatches: boolean };
+
+const JSON_TOKENS = /"(?:[^"\\]+|\\[\s\S])*"|[{}\[\],:]|[^"{}\[\],:\s]+/g;
+
+export function updateJsonAtSegments(jsonText: string, segments: JsonSegment[], nextValue: string): string | null {
+  try {
+    JSON.parse(jsonText);
+  } catch {
+    return null;
+  }
+
+  // Scan valid JSON for the target token. Track depth for off-path branches so
+  // even deeply nested siblings can be skipped with constant extra storage.
+  const containers: MatchedContainer[] = [];
+  let skippedDepth = 0;
+  let target: { start: number; token: string } | null = null;
+  const tokens = jsonText.matchAll(JSON_TOKENS);
+  for (const match of tokens) {
+    const token = match[0];
+    const opensContainer = token === "{" || token === "[";
+    const closesContainer = token === "}" || token === "]";
+    if (skippedDepth > 0) {
+      if (opensContainer) skippedDepth++;
+      if (closesContainer) skippedDepth--;
+      continue;
+    }
+    if (closesContainer) {
+      containers.pop();
+      continue;
+    }
+
+    const parent = containers.at(-1);
+    if (token === ",") {
+      if (parent?.kind === "array") parent.index++;
+      if (parent?.kind === "object") parent.expectingKey = true;
+      continue;
+    }
+    if (token === ":") continue;
+    const segment = segments[containers.length - 1];
+    if (parent?.kind === "object" && parent.expectingKey) {
+      parent.keyMatches = typeof segment === "string" && JSON.parse(token) === segment;
+      parent.expectingKey = false;
+      continue;
+    }
+
+    const matches = !parent || (parent.kind === "array" ? parent.index === segment : parent.keyMatches);
+    const atTarget = containers.length === segments.length;
+    if (matches) {
+      // JSON.parse uses the last occurrence of a duplicate key, even if that
+      // occurrence replaces an ancestor and no longer contains the target.
+      target = atTarget && token.startsWith('"') ? { start: match.index!, token } : null;
+    }
+    if (opensContainer) {
+      if (matches && !atTarget) {
+        containers.push(token === "[" ? { kind: "array", index: 0 } : { kind: "object", expectingKey: true, keyMatches: false });
+      } else {
+        skippedDepth = 1;
+      }
+    }
+  }
+  if (target === null) return null;
+  if (JSON.parse(target.token) === nextValue) return jsonText;
+  return jsonText.slice(0, target.start) + JSON.stringify(nextValue) + jsonText.slice(target.start + target.token.length);
+}
+
+export type I18nRetryWrite = { path: JsonSegment[]; source: string; language: string; value: string };
+
+type TextEdit = { start: number; end: number; text: string };
+type RetryWriteback = { text: string; conflicts: I18nRetryWrite[] };
+type DraftContainer =
+  | { kind: "array"; value: JsonValue[]; index: number }
+  | {
+      kind: "object";
+      value: JsonObject;
+      key?: string;
+      keySpacing?: string;
+      fills?: Map<string, I18nRetryWrite>;
+      replacements?: Map<string, TextEdit>;
+    };
+
+const recordScopeSegment = (segment: JsonSegment) => (typeof segment === "number" ? "[]" : `[${JSON.stringify(segment)}]`);
+
+type ReadRecordId = (record: JsonObject) => string | number | null | undefined;
+
+function createRecordIdReader(text: string, root: JsonValue, useStringIds: boolean): ReadRecordId {
+  const inexact = new WeakSet<JsonObject>();
+  const maskedText = maskInexactRecordIds(text, (key) => Object.hasOwn(JSON5.parse(`{${key}:null}`), "id"));
+  if (maskedText !== text) {
+    // The second parse preserves structure and duplicate-key semantics. Only
+    // inexact numeric IDs become null, so other numeric fields are unaffected.
+    const pending: [JsonValue, JsonValue][] = [[root, preprocessJson(maskedText)]];
+    while (pending.length > 0) {
+      const [value, masked] = pending.pop()!;
+      if (Array.isArray(value) && Array.isArray(masked)) {
+        value.forEach((child, index) => {
+          if (child !== null && typeof child === "object") pending.push([child, masked[index]]);
+        });
+      } else if (isJsonObject(value) && isJsonObject(masked)) {
+        if (typeof value.id === "number" && masked.id === null) inexact.add(value);
+        for (const [key, child] of Object.entries(value)) {
+          if (child !== null && typeof child === "object") pending.push([child, masked[key]]);
+        }
+      }
+    }
+  }
+  return (record) => {
+    if (!Object.hasOwn(record, "id")) return undefined;
+    const { id } = record;
+    if (typeof id === "number") return Number.isSafeInteger(id) && !inexact.has(record) ? id : null;
+    if (!useStringIds) return undefined;
+    return typeof id === "string" && id.trim() ? id : null;
+  };
+}
+
+function matchNamedRecord(
+  source: JsonValue,
+  draft: JsonValue,
+  path: JsonSegment[],
+  readSourceId: ReadRecordId,
+  readDraftId: ReadRecordId,
+): JsonObject | undefined {
+  for (let depth = 0; ; depth++) {
+    if (!isJsonObject(source) || !isJsonObject(draft)) return undefined;
+    const sourceId = readSourceId(source);
+    if (sourceId === null || sourceId !== readDraftId(draft)) return undefined;
+    if (depth === path.length) return draft;
+
+    const key = path[depth];
+    if (typeof key !== "string" || !Object.hasOwn(source, key) || !Object.hasOwn(draft, key)) return undefined;
+    source = source[key];
+    draft = draft[key];
+  }
+}
+
+type RecordAnchor = { key: string; parent?: RecordAnchor; duplicate: boolean };
+
+type ArrayRecordFrame = {
+  value: JsonValue;
+  scope: string;
+  anchor?: RecordAnchor;
+  identified: boolean;
+};
+
+function indexArrayRecords(
+  root: JsonValue,
+  sourceField: string,
+  scopes: ReadonlySet<string>,
+  prefixes: ReadonlySet<string>,
+  readRecordId: ReadRecordId,
+) {
+  const index = new Map<string, Map<string, JsonObject | null>>();
+  const keys = new Map<JsonObject, { key: string; anchor?: RecordAnchor }>();
+  const anchors = new Map<string, RecordAnchor>();
+  const pending: ArrayRecordFrame[] = [{ value: root, scope: "", identified: false }];
+  while (pending.length > 0) {
+    const { value, scope, anchor, identified } = pending.pop()!;
+    if (Array.isArray(value)) {
+      const childScope = scope + "[]";
+      if (prefixes.has(childScope)) {
+        for (const child of value) pending.push({ value: child, scope: childScope, anchor, identified: false });
+      }
+    } else if (isJsonObject(value)) {
+      const id = readRecordId(value);
+      if (id === null) continue;
+      let recordAnchor = anchor;
+      if (id !== undefined) {
+        const key = (anchor?.key ?? "") + JSON.stringify([scope, id]);
+        recordAnchor = anchors.get(key);
+        if (recordAnchor) {
+          recordAnchor.duplicate = true;
+        } else {
+          recordAnchor = { key, parent: anchor, duplicate: false };
+          anchors.set(key, recordAnchor);
+        }
+      }
+      const recordIdentified = identified || id !== undefined;
+      const source = value[sourceField];
+      if (scopes.has(scope) && (recordIdentified || typeof source === "string")) {
+        const key = recordIdentified ? `id:${recordAnchor?.key}` : `source:${recordAnchor?.key ?? ""}:${JSON.stringify(source)}`;
+        let records = index.get(scope);
+        if (!records) {
+          records = new Map();
+          index.set(scope, records);
+        }
+        keys.set(value, { key, anchor: recordAnchor });
+        records.set(key, records.has(key) ? null : value);
+      }
+      for (const key of Object.keys(value)) {
+        const childScope = scope + recordScopeSegment(key);
+        if (prefixes.has(childScope)) {
+          pending.push({ value: value[key], scope: childScope, anchor: recordAnchor, identified: recordIdentified });
+        }
+      }
+    }
+  }
+  const getKey = (record: JsonObject) => {
+    const identity = keys.get(record);
+    for (let anchor = identity?.anchor; anchor; anchor = anchor.parent) {
+      if (anchor.duplicate) return undefined;
+    }
+    return identity?.key;
+  };
+  return { index, getKey };
+}
+
+export function applyI18nRetryWrites(
+  jsonText: string,
+  sourceText: string,
+  sourceField: string,
+  writes: I18nRetryWrite[],
+  targetLanguages: readonly string[] = [],
+): RetryWriteback {
+  if (writes.length === 0) return { text: jsonText, conflicts: [] };
+  const root = JSON.parse(jsonText) as JsonValue;
+  const sourceJson = preprocessJson(sourceText);
+  // Indonesian uses "id" for translation text. Numeric IDs still identify records.
+  const useStringIds = sourceField !== "id" && !targetLanguages.includes("id");
+  const readSourceId = createRecordIdReader(sourceText, sourceJson, useStringIds);
+  const readDraftId = createRecordIdReader(jsonText, root, useStringIds);
+  const arrayScopes = new Map<I18nRetryWrite, string>();
+  const scopes = new Set<string>();
+  const prefixes = new Set<string>();
+  for (const write of writes) {
+    if (!write.path.some((segment) => typeof segment === "number")) continue;
+    let scope = "";
+    for (const segment of write.path) {
+      scope += recordScopeSegment(segment);
+      prefixes.add(scope);
+    }
+    arrayScopes.set(write, scope);
+    scopes.add(scope);
+  }
+  const sourceRecords = scopes.size ? indexArrayRecords(sourceJson, sourceField, scopes, prefixes, readSourceId) : undefined;
+  const draftRecords = scopes.size ? indexArrayRecords(root, sourceField, scopes, prefixes, readDraftId) : undefined;
+
+  const conflicts: I18nRetryWrite[] = [];
+  const fillsByObject = new Map<JsonObject, Map<string, I18nRetryWrite>>();
+  for (const write of writes) {
+    const { path, source, language } = write;
+    const original = getAtSegments(sourceJson, path);
+    if (original === undefined || !isJsonObject(original) || original[sourceField] !== source) {
+      conflicts.push(write);
+      continue;
+    }
+    const scope = arrayScopes.get(write);
+    let parent: JsonValue | undefined;
+    if (scope === undefined) {
+      parent = matchNamedRecord(sourceJson, root, path, readSourceId, readDraftId);
+    } else {
+      // The offset can move. An explicit ID must match uniquely before a target
+      // can count as filled; only anonymous records use a source-text key.
+      const key = sourceRecords?.getKey(original);
+      if (key !== undefined && sourceRecords?.index.get(scope)?.get(key) === original) {
+        const candidate = draftRecords?.index.get(scope)?.get(key);
+        if (candidate && draftRecords?.getKey(candidate) === key) parent = candidate;
+      }
+    }
+    if (parent === undefined || !isJsonObject(parent)) {
+      conflicts.push(write);
+      continue;
+    }
+    if (Object.hasOwn(parent, language) && parent[language] != null) continue;
+    if (parent[sourceField] !== source) {
+      conflicts.push(write);
+      continue;
+    }
+    let fills = fillsByObject.get(parent);
+    if (!fills) {
+      fills = new Map();
+      fillsByObject.set(parent, fills);
+    }
+    fills.set(language, write);
+  }
+  if (fillsByObject.size === 0) return { text: jsonText, conflicts };
+
+  const resultsByObject = new Map<JsonObject, { edits: TextEdit[]; conflicts: I18nRetryWrite[] }>();
+  const containers: DraftContainer[] = [];
+  let skippedDepth = 0;
+  let tokenEnd = 0;
+  // Follow the parsed tree while locating edits in the original text. A later
+  // duplicate object replaces the earlier offsets, just as JSON.parse does.
+  for (const { 0: token, index: start } of jsonText.matchAll(JSON_TOKENS)) {
+    const previousEnd = tokenEnd;
+    tokenEnd = start + token.length;
+    const opens = token === "{" || token === "[";
+    const closes = token === "}" || token === "]";
+    if (skippedDepth > 0) {
+      if (opens) skippedDepth++;
+      if (closes) skippedDepth--;
+      continue;
+    }
+    if (closes) {
+      const container = containers.pop();
+      if (container?.kind === "object" && container.fills) {
+        const edits = [...(container.replacements?.values() ?? [])];
+        const additions: string[] = [];
+        const unresolved: I18nRetryWrite[] = [];
+        for (const [key, write] of container.fills) {
+          if (!Object.hasOwn(container.value, key)) {
+            additions.push((container.keySpacing ?? "") + JSON.stringify(key) + ": " + JSON.stringify(write.value));
+          } else if (!container.replacements?.has(key)) {
+            unresolved.push(write);
+          }
+        }
+        if (additions.length > 0) {
+          const text = (container.keySpacing === undefined ? "" : ",") + additions.join(",");
+          edits.push({ start: previousEnd, end: previousEnd, text });
+        }
+        resultsByObject.set(container.value, { edits, conflicts: unresolved });
+      }
+      continue;
+    }
+
+    const parent = containers.at(-1);
+    if (token === ",") {
+      if (parent?.kind === "array") parent.index++;
+      if (parent?.kind === "object") parent.key = undefined;
+      continue;
+    }
+    if (token === ":") continue;
+    if (parent?.kind === "object" && parent.key === undefined) {
+      parent.key = JSON.parse(token) as string;
+      parent.keySpacing ??= jsonText.slice(previousEnd, start);
+      continue;
+    }
+
+    const key = parent?.kind === "object" ? parent.key : undefined;
+    if (parent?.kind === "object" && key !== undefined && token === "null") {
+      const write = parent.fills?.get(key);
+      if (write) {
+        (parent.replacements ??= new Map()).set(key, { start, end: tokenEnd, text: JSON.stringify(write.value) });
+      }
+    }
+    if (!opens) continue;
+
+    const value = !parent ? root : parent.kind === "array" ? parent.value[parent.index]
+      : key !== undefined && Object.hasOwn(parent.value, key) ? parent.value[key] : undefined;
+    if (token === "[" && Array.isArray(value)) {
+      containers.push({ kind: "array", value, index: 0 });
+    } else if (token === "{" && value !== undefined && isJsonObject(value)) {
+      containers.push({ kind: "object", value, fills: fillsByObject.get(value) });
+    } else {
+      skippedDepth = 1;
+    }
+  }
+
+  const edits: TextEdit[] = [];
+  for (const [object, fills] of fillsByObject) {
+    const result = resultsByObject.get(object);
+    if (result) {
+      edits.push(...result.edits);
+      conflicts.push(...result.conflicts);
+    } else {
+      conflicts.push(...fills.values());
+    }
+  }
+  edits.sort((a, b) => a.start - b.start);
+  const parts: string[] = [];
+  let cursor = 0;
+  for (const { start, end, text } of edits) {
+    parts.push(jsonText.slice(cursor, start), text);
+    cursor = end;
+  }
+  parts.push(jsonText.slice(cursor));
+  return { text: parts.join(""), conflicts };
+}
