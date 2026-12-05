@@ -10,6 +10,10 @@
 import { JSONPath } from "jsonpath-plus";
 import type { JsonPathNode, JsonValue } from "@/app/types";
 
+export const IDENTIFIER_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+export const formatPathSegment = (key: string): string => (IDENTIFIER_KEY_RE.test(key) ? `.${key}` : `['${key}']`);
+
 const NUMERIC_KEY_REGEX = /^\d+$/;
 
 // jsonpath-plus can interpret a quoted object key as path syntax after tokenization.

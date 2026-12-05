@@ -4,6 +4,8 @@
  * 保留原有的自动包裹功能
  */
 
+import { inspectJsonNumbers } from "./jsonNumbers";
+import { getErrorMessage } from "./errorUtils";
 import JSON5 from "json5";
 import type { JsonObject, JsonValue } from "@/app/types";
 import { isAmbiguousJsonPathKey } from "./jsonPathUtils";
@@ -61,6 +63,25 @@ export const preprocessJson = (input: string): JsonValue => {
   // 4) 全部失败，抛出错误
   throw new Error("Unable to parse JSON. / 无法解析 JSON 数据。");
 };
+
+export interface ParsedJsonDocument {
+  status: "empty" | "invalid" | "valid";
+  value: JsonValue;
+  rootKind?: "object" | "array" | "primitive";
+  hasPrecisionRisk: boolean;
+  errorMessage?: string;
+}
+
+export function parseJsonDocument(source: string): ParsedJsonDocument {
+  if (!source.trim()) return { status: "empty", value: null, hasPrecisionRisk: false };
+  try {
+    const value = preprocessJson(source);
+    const rootKind = Array.isArray(value) ? "array" : isJsonObject(value) ? "object" : "primitive";
+    return { status: "valid", value, rootKind, hasPrecisionRisk: Boolean(inspectJsonNumbers(source).unsafe) };
+  } catch (error) {
+    return { status: "invalid", value: null, hasPrecisionRisk: false, errorMessage: getErrorMessage(error) };
+  }
+}
 
 /**
  * 去除 JSON 字符串的最外层包裹（{} 或 []），返回内部内容。

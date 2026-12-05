@@ -49,6 +49,7 @@ import { getLangDir } from "rtl-detect";
 import TranslationSettingsExport from "@/app/components/TranslationSettingsExport";
 import type { JsonPathNode, JsonValue, KeyMapping } from "@/app/types";
 import { useCopyToClipboard } from "@/app/hooks/useCopyToClipboard";
+import { exportTranslationFiles } from "@/app/hooks/translation/exportTranslationFiles";
 import { useParseJson } from "@/app/hooks/useParseJson";
 import useFileUpload from "@/app/hooks/useFileUpload";
 import { useLocalStorage } from "@/app/hooks/useLocalStorage";
@@ -61,7 +62,6 @@ import {
   finalizeBatchZip,
   checkZipSize,
   type ZipEntry,
-  zipEntriesBytes,
 } from "@/app/hooks/translation/batchZip";
 import {
   applyRemoveCharsToLines,
@@ -815,51 +815,18 @@ const JSONTranslator = () => {
   };
 
   const exportAllFiles = async () => {
-    if (hasBatchResults) {
-      const exportedFiles = [];
-      const failedLabels: string[] = [];
-      const languageCodes = combinedResult ? ["combined"] : availableResultLangs;
-
-      if (zipMultiLanguage && translateMode !== "i18nMode" && languageCodes.length > 1) {
-        const entries = languageCodes.map((code) => {
-          const artifact = buildExportArtifact(code);
-          return { name: artifact.fileName, content: artifact.content };
-        });
-        if (checkZipSize(zipEntriesBytes(entries), { message, tTranslation })) {
-          await finalizeBatchZip({
-            entries,
-            sourceFileName: multipleFiles[0]?.name || "translated.json",
-            isRetry: false,
-            hasFailures: hadRunFailures() || failedLangs.length > 0,
-            t,
-            tTranslation,
-            message,
-          });
-          return;
-        }
-      }
-
-      for (const langCode of languageCodes) {
-        try {
-          const artifact = buildExportArtifact(langCode);
-          const written = await downloadFile(artifact.content, artifact.fileName, JSON_MIME);
-          exportedFiles.push(written.fileName);
-        } catch (error) {
-          console.error(`${langCode} Export Failure:`, error);
-          failedLabels.push(
-            langCode === "combined" ? tJson("i18nMode") : sourceOptions.find((option) => option.value === langCode)?.label || langCode,
-          );
-        }
-      }
-      if (exportedFiles.length > 0) {
-        message.success(`${t("exportedFile")}: ${exportedFiles.join(", ")}`, 10);
-      }
-      if (failedLabels.length > 0) {
-        message.warning(tTranslation("partialExportFailed", { items: failedLabels.join(", ") }), 10);
-      }
-    } else {
-      await handleExportFile();
-    }
+    if (!hasBatchResults) return handleExportFile();
+    const languageCodes = combinedResult ? ["combined"] : availableResultLangs;
+    const entries = languageCodes.map((code) => {
+      const { content, fileName } = buildExportArtifact(code);
+      const label = code === "combined" ? tJson("i18nMode") : sourceOptions.find((option) => option.value === code)?.label ?? code;
+      return { content, name: fileName, label };
+    });
+    await exportTranslationFiles({
+      entries, zip: zipMultiLanguage && translateMode !== "i18nMode", warnOnZipSize: true,
+      mimeType: JSON_MIME, sourceFileName: multipleFiles[0]?.name || "translated.json",
+      hasFailures: hadRunFailures() || failedLangs.length > 0, t, tTranslation, message,
+    });
   };
 
   const handleFormatSource = () => {
