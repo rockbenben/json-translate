@@ -47,7 +47,7 @@ import { JSONPath } from "jsonpath-plus";
 import { useTranslations } from "next-intl";
 import { getLangDir } from "rtl-detect";
 import TranslationSettingsExport from "@/app/components/TranslationSettingsExport";
-import type { JsonPathNode, JsonValue, KeyMapping, ValidMapping } from "@/app/types";
+import type { JsonPathNode, JsonValue, KeyMapping } from "@/app/types";
 import { useCopyToClipboard } from "@/app/hooks/useCopyToClipboard";
 import { useParseJson } from "@/app/hooks/useParseJson";
 import useFileUpload from "@/app/hooks/useFileUpload";
@@ -59,7 +59,7 @@ import { useRevealResult } from "@/app/hooks/useRevealResult";
 import {
   estimateZipBytes,
   finalizeBatchZip,
-  ZIP_MAX_ESTIMATED_BYTES,
+  checkZipSize,
   type ZipEntry,
   zipEntriesBytes,
 } from "@/app/hooks/translation/batchZip";
@@ -77,7 +77,7 @@ import {
 import KeyMappingInput from "@/app/components/KeyMappingInput";
 import JSONFieldInput from "@/app/components/JSONFieldInput";
 import { collectJsonPaths, collectStringFieldNames, isJsonObject, preprocessJson, stripJsonWrapper } from "@/app/utils/jsonUtils";
-import { filterObjectPropertyMatches, pairingAncestors, queryJsonNodePath, splitTopLevelCommas } from "@/app/utils/jsonPathUtils";
+import { splitTopLevelCommas } from "@/app/utils/jsonPathUtils";
 import { inspectSelectiveJson } from "./selectiveJson";
 import { inspectJsonNumbers } from "@/app/lib/translation/formats/jsonNumbers";
 import type { TranslationTiming } from "@/app/lib/translation/pipeline";
@@ -94,12 +94,15 @@ import AdvancedTranslationSettings from "@/app/components/AdvancedTranslationSet
 import TranslateFailurePanel from "@/app/components/TranslateFailurePanel";
 import UploadSourceCard from "@/app/components/UploadSourceCard";
 import { useLockExportFolder } from "@/app/components/ExportFolder";
-import JsonLiveStream from "./JsonLiveStream";
+import { activeFieldMappings, resolveFieldMappings, simpleMappingKeys } from "./jsonFieldMapping";
+import LiveTranslationResults from "@/app/components/LiveTranslationResults";
 import { JsonPairsReview, JsonSideBySideCompare } from "./JsonResultPanels";
 import {
   applyI18nRetryWrites,
   formatSegmentsPath,
   inspectJsonSource,
+  selectNodeStrings,
+  mergeReviewedJson,
   updateJsonAtSegments,
   type I18nRetryWrite,
   type JsonSegment,
@@ -121,7 +124,7 @@ const JSON_MIME = "application/json;charset=utf-8";
 const SINGLE_EDIT_KEY = "__single__";
 
 type OutputView = "source" | "pairs" | "compare";
-type JsonTranslationResult = { text: string; sourceText: string; originalSourceText?: string };
+type JsonTranslationResult = { text: string; sourceText: string; originalSourceText?: string; completedLines?: (string | undefined)[]; scope?: string };
 
 type PendingZip = Pick<Parameters<typeof finalizeBatchZip>[0], "sourceFileName" | "isRetry" | "hasFailures"> & {
   entries: (ZipEntry & { language: string })[];
@@ -339,7 +342,7 @@ const JSONTranslator = () => {
   }, [quickPickKeys, quickPickFilter]);
 
   const selectedKeys = useMemo(
-    () => new Set(splitTopLevelCommas(simpleInputKey).map((key) => key.trim()).filter(Boolean)),
+    () => simpleMappingKeys(simpleInputKey),
     [simpleInputKey],
   );
   const selectedNodePaths = useMemo(
@@ -365,12 +368,13 @@ const JSONTranslator = () => {
   });
 
   // ─── 收集 → 一次引擎调用 → 回写 ────────────────────────────────────────────
-  type CollectedNode = { value: string; write: (v: string) => void };
+  type CollectedNode = { value: string; write: (v: string, newlyTranslated: boolean) => void };
 
   const translateCollected = async (
     nodes: CollectedNode[],
     currentTargetLang: string,
     onTiming: (timing: TranslationTiming) => void,
+    completedLines?: (string | undefined)[],
   ) => {
     if (nodes.length === 0) return;
     const softFilled = new Set<number>();
@@ -390,6 +394,7 @@ const JSONTranslator = () => {
       {
         fileName: multipleFiles[0]?.name || "translated.json",
         collectSoftFilled: softFilled,
+        completedLines,
         valuePolicy,
         onTiming,
         onLineTranslated: (result) => recordLiveLine(result),
@@ -397,8 +402,9 @@ const JSONTranslator = () => {
       true,
     );
     lines.forEach((v, i) => {
-      if (!softFilled.has(i)) nodes[i].write(v);
+      if (!softFilled.has(i)) nodes[i].write(v, completedLines?.[i] === undefined);
     });
+    return softFilled.size ? lines.map((line, i) => softFilled.has(i) ? undefined : line) : undefined;
   };
 
   const collectI18n = (jsonObject: JsonValue, currentTargetLang: string, retryWrites?: I18nRetryWrite[]): CollectedNode[] => {
@@ -420,9 +426,9 @@ const JSONTranslator = () => {
         if (record[currentTargetLang] == null) {
           nodes.push({
             value: sourceValue,
-            write: (value) => {
+            write: (value, newlyTranslated) => {
               record[currentTargetLang] = value;
-              if (path) retryWrites?.push({ path, source: sourceValue, language: currentTargetLang, value });
+              if (path && newlyTranslated) retryWrites?.push({ path, source: sourceValue, language: currentTargetLang, value });
             },
           });
         }
@@ -456,129 +462,27 @@ const JSONTranslator = () => {
     return collectStringLeaves(holder.v);
   };
 
-  const collectNodeKeys = (jsonObject: JsonValue, jsonPath: string): CollectedNode[] => {
-    const paths = splitTopLevelCommas(jsonPath)
-      .map((p) => p.trim())
-      .filter(Boolean);
-    const pathNodes = paths.flatMap((raw) => {
-      const matches = queryJsonNodePath(raw, jsonObject);
-      if (!matches) throw new Error(`${tSharedJson("invalidPathKey")}: ${raw}`);
-      return matches;
-    });
-
-    if (pathNodes.length === 0) {
-      throw new Error(`${tSharedJson("invalidPathKey")}: ${jsonPath}`);
-    }
-
-    const leaves: JsonPathNode[] = [];
-    for (const node of pathNodes) {
-      if (typeof node.value === "string") {
-        leaves.push(node);
-        continue;
-      }
-      if (typeof node.value !== "object" || node.value == null) continue;
-      const descendants = JSONPath({ path: "$..*", json: node.value, resultType: "all" }) as JsonPathNode[];
-      for (const descendant of descendants) leaves.push(descendant);
-    }
-    const seen = new WeakMap<object, Set<string>>();
-    return leaves
-      .filter((node) => {
-        if (typeof node.value !== "string") return false;
-        const properties = seen.get(node.parent) ?? new Set<string>();
-        const property = String(node.parentProperty);
-        if (properties.has(property)) return false;
-        properties.add(property);
-        seen.set(node.parent, properties);
-        return true;
-      })
-      .map((node) => ({ value: node.value as string, write: (v) => (node.parent[node.parentProperty] = v) }));
+  const collectNodeKeys = (holder: { v: JsonValue }, jsonPath: string): CollectedNode[] => {
+    const paths = splitTopLevelCommas(jsonPath).map((path) => path.trim()).filter(Boolean);
+    const nodes = selectNodeStrings(holder, paths);
+    if (!nodes) throw new Error(`${tSharedJson("invalidPathKey")}: ${jsonPath}`);
+    return nodes.map((node) => ({ value: node.value as string, write: (value) => (node.parent[node.parentProperty] = value) }));
   };
 
   const collectKeyMapping = (jsonObject: JsonValue): { nodes: CollectedNode[]; skipped: number } => {
-    const mappings: KeyMapping[] = showSimpleInput
-      ? Array.from(selectedKeys, (key, index) => ({ inputKey: key, outputKey: key, id: index + 1 }))
-      : keyMappings;
-
-    const nodesByKey = new Map<string, JsonPathNode[]>();
-    const nodesForKey = (key: string) => {
-      const cached = nodesByKey.get(key);
-      if (cached) return cached;
-      const matches = JSONPath({ path: `$..${key}`, json: jsonObject, resultType: "all" }) as JsonPathNode[];
-      const nodes = filterObjectPropertyMatches(matches, key);
-      nodesByKey.set(key, nodes);
-      return nodes;
-    };
-    const validMappings: ValidMapping[] = [];
-    const missingTargets = new Set<string>();
-
-    for (const { id, inputKey, outputKey } of mappings) {
-      if (!inputKey || !outputKey) {
-        console.warn(`Skipping mapping with missing key: inputKey="${inputKey}", outputKey="${outputKey}"`);
-        continue;
-      }
-
-      const inputNodes = nodesForKey(inputKey);
-      const outputNodes = nodesForKey(outputKey);
-
-      if (inputNodes.length === 0) {
-        console.warn(`Input key not found, skipping: ${inputKey}`);
-        continue;
-      }
-      const ancestor = pairingAncestors(inputKey, outputKey);
-      const outputByParent = new Map(outputNodes.map((n) => [ancestor.output(n.path), n]));
-      if (outputByParent.size !== outputNodes.length) {
-        console.warn(`Ambiguous pairing (ancestor collision) for ${inputKey}:${outputKey}, skipping`);
-        markRunHadFailures();
-        message.warning({ content: tSharedJson("nodeCountMismatch"), key: "keymapping-ambiguous", duration: 10 });
-        continue;
-      }
-      const pairedInputs: JsonPathNode[] = [];
-      const pairedOutputs: JsonPathNode[] = [];
-      for (const inNode of inputNodes) {
-        if (typeof inNode.value !== "string") continue;
-        const outNode = outputByParent.get(ancestor.input(inNode.path));
-        if (outNode) {
-          pairedInputs.push(inNode);
-          pairedOutputs.push(outNode);
-        } else {
-          missingTargets.add(JSON.stringify([inNode.path, outputKey]));
-        }
-      }
-      if (pairedInputs.length === 0) {
-        console.warn(`No structurally-paired nodes for ${inputKey}:${outputKey}, skipping`);
-        continue;
-      }
-      validMappings.push({ id, inputKey, outputKey, inputNodes: pairedInputs, outputNodes: pairedOutputs });
+    const mappings = activeFieldMappings(showSimpleInput, simpleInputKey, keyMappings);
+    const { pairs, missingCount, ambiguous, issue } = resolveFieldMappings(jsonObject, mappings);
+    if (ambiguous) {
+      markRunHadFailures();
+      message.warning({ content: tSharedJson("nodeCountMismatch"), key: "keymapping-ambiguous", duration: 10 });
     }
-
-    if (validMappings.length === 0 && missingTargets.size === 0) {
-      console.warn("No valid key mappings found");
-      throw new Error(tSharedJson("invalidPathKey"));
-    }
-
-    const nodes: CollectedNode[] = [];
-    const writers = new Map<JsonPathNode["parent"], Map<JsonPathNode["parentProperty"], JsonPathNode>>();
-    for (const { inputNodes, outputNodes } of validMappings) {
-      for (const [index, node] of inputNodes.entries()) {
-        const out = outputNodes[index];
-        if (out.value !== null && typeof out.value !== "string") {
-          throw new Error(`${tJson("mappingTargetType")} · ${node.path} → ${out.path}`);
-        }
-        let byProperty = writers.get(out.parent);
-        if (!byProperty) {
-          byProperty = new Map();
-          writers.set(out.parent, byProperty);
-        }
-        const previous = byProperty.get(out.parentProperty);
-        if (previous) {
-          if (previous.parent === node.parent && previous.parentProperty === node.parentProperty) continue;
-          throw new Error(`${tJson("mappingTargetConflict")} · ${previous.path}, ${node.path} → ${out.path}`);
-        }
-        byProperty.set(out.parentProperty, node);
-        nodes.push({ value: node.value as string, write: (v) => (out.parent[out.parentProperty] = v) });
-      }
-    }
-    return { nodes, skipped: missingTargets.size };
+    if (issue) throw new Error(`${tJson(issue.kind)} · ${issue.detail}`);
+    if (!pairs.length && !missingCount) throw new Error(tSharedJson("invalidPathKey"));
+    const nodes = pairs.map(({ value, output }) => ({
+      value,
+      write: (translation: string) => { output.parent[output.parentProperty] = translation; },
+    }));
+    return { nodes, skipped: missingCount };
   };
 
   const collectSelectiveKey = (jsonObject: JsonValue): CollectedNode[] => {
@@ -707,18 +611,8 @@ const JSONTranslator = () => {
 
       const zipWanted =
         directExport && zipMultiLanguage && multiLanguageMode && translateMode !== "i18nMode" && targetLangs.length > 1;
-      const estimatedZipBytes = zipWanted ? estimateZipBytes(sourceText, targetLangs.length, "json") : 0;
-      const zipActive = zipWanted && estimatedZipBytes <= ZIP_MAX_ESTIMATED_BYTES;
+      const zipActive = zipWanted && checkZipSize(estimateZipBytes(sourceText, targetLangs.length, "json"), { message, tTranslation });
       const zipEntries: PendingZip["entries"] = [];
-      if (zipWanted && !zipActive) {
-        message.warning(
-          tTranslation("zipTooLarge", {
-            size: Math.ceil(estimatedZipBytes / (1024 * 1024)),
-            limit: Math.ceil(ZIP_MAX_ESTIMATED_BYTES / (1024 * 1024)),
-          }),
-          10,
-        );
-      }
       const flushZip = async (hasFailures: boolean) => {
         if (!zipActive || zipEntries.length === 0 || isDisposed()) return;
         const archive = {
@@ -790,9 +684,14 @@ const JSONTranslator = () => {
           try {
             const root: { v: JsonValue } = { v: JSON.parse(JSON.stringify(originalJsonObject)) };
 
+            const scope = JSON.stringify([translateMode, nodeKeysPath, showSimpleInput, simpleInputKey, keyMappings, selectiveStartKey, selectiveField, sourceLanguage]);
+            const previous = isScopedRetry() ? translationResults[currentTargetLang] : undefined;
+            const editKey = multiLanguageMode ? currentTargetLang : SINGLE_EDIT_KEY;
+            const draft = previous ? editedByLang[editKey] : undefined;
+            const retryWrites: I18nRetryWrite[] = [];
             const nodes = collectSafely(() => {
               if (translateMode === "allKeys") return collectAllKeys(root);
-              if (translateMode === "nodeKeys") return collectNodeKeys(root.v, nodeKeysPath);
+              if (translateMode === "nodeKeys") return collectNodeKeys(root, nodeKeysPath);
               if (translateMode === "keyMapping") {
                 const { nodes, skipped } = collectKeyMapping(root.v);
                 if (skipped > 0 && missingMappingTargets === 0) {
@@ -802,21 +701,27 @@ const JSONTranslator = () => {
                 return nodes.length ? nodes : null;
               }
               if (translateMode === "selectiveKey") return collectSelectiveKey(root.v);
-              return collectI18n(root.v, currentTargetLang);
+              return collectI18n(root.v, currentTargetLang, draft === undefined ? undefined : retryWrites);
             });
             if (!nodes) break;
             const history = captureHistory();
-            await translateCollected(nodes, currentTargetLang, history.onTiming);
-
-            const resultText = JSON.stringify(root.v, null, 2);
-            allResults[currentTargetLang] = { text: resultText, sourceText: formattedSource };
-            setEditedByLang((prev) => {
-              const editKey = multiLanguageMode ? currentTargetLang : SINGLE_EDIT_KEY;
-              if (!(editKey in prev)) return prev;
-              const next = { ...prev };
-              delete next[editKey];
-              return next;
-            });
+            const completedLines = await translateCollected(nodes, currentTargetLang, history.onTiming,
+              previous?.scope === scope ? previous.completedLines : undefined);
+            const machineText = JSON.stringify(root.v, null, 2);
+            let resultText = machineText;
+            if (previous && draft !== undefined) {
+              if (translateMode === "i18nMode") {
+                const merged = applyI18nRetryWrites(draft, formattedSource, i18nSourceField, retryWrites, [currentTargetLang]);
+                resultText = merged.text;
+                if (merged.conflicts.length) message.warning(tTranslation("retryKeptEdits"));
+              } else {
+                const merged = mergeReviewedJson(previous.text, machineText, draft);
+                resultText = merged.text;
+                if (merged.conflicts) message.warning(tTranslation("retryKeptEdits"));
+              }
+              setEditedByLang((prev) => ({ ...prev, [editKey]: resultText }));
+            }
+            allResults[currentTargetLang] = { text: machineText, sourceText: formattedSource, scope, completedLines };
             history.enqueue(resultText);
 
             if (directExport) {
@@ -872,8 +777,7 @@ const JSONTranslator = () => {
 
   const retryTranslation = () => {
     if (activeResult?.sourceText !== sourceText) return handleTranslate();
-    const draft = combinedResult && editedByLang[SINGLE_EDIT_KEY];
-    if (draft !== undefined && !isValidJsonString(draft)) {
+    if (Object.values(editedByLang).some((draft) => !isValidJsonString(draft))) {
       message.error(tSharedJson("invalidJson"));
       return;
     }
@@ -921,8 +825,7 @@ const JSONTranslator = () => {
           const artifact = buildExportArtifact(code);
           return { name: artifact.fileName, content: artifact.content };
         });
-        const bytes = zipEntriesBytes(entries);
-        if (bytes <= ZIP_MAX_ESTIMATED_BYTES) {
+        if (checkZipSize(zipEntriesBytes(entries), { message, tTranslation })) {
           await finalizeBatchZip({
             entries,
             sourceFileName: multipleFiles[0]?.name || "translated.json",
@@ -934,13 +837,6 @@ const JSONTranslator = () => {
           });
           return;
         }
-        message.warning(
-          tTranslation("zipTooLarge", {
-            size: Math.ceil(bytes / (1024 * 1024)),
-            limit: Math.ceil(ZIP_MAX_ESTIMATED_BYTES / (1024 * 1024)),
-          }),
-          10,
-        );
       }
 
       for (const langCode of languageCodes) {
@@ -1124,7 +1020,11 @@ const JSONTranslator = () => {
                       )}
                       {sourceInspection.format !== "invalid" && (
                         <>
-                          {sourceInspection.configStatus === "ready" &&
+                          {sourceInspection.mappingIssue ? (
+                            <Text type="danger">
+                              {tJson(sourceInspection.mappingIssue.kind)} · <bdi dir="ltr">{sourceInspection.mappingIssue.detail}</bdi>
+                            </Text>
+                          ) : sourceInspection.configStatus === "ready" &&
                           sourceInspection.matchedCount !== null &&
                           sourceInspection.totalStrings !== null ? (
                             sourceInspection.previewItems.length > 0 ? (
@@ -1159,6 +1059,10 @@ const JSONTranslator = () => {
                             </span>
                           )}
 
+                          {sourceInspection.missingMappingTargets > 0 && (
+                            <Text type="warning">{tJson("mappingMissingTargets", { count: sourceInspection.missingMappingTargets })}</Text>
+                          )}
+                          {sourceInspection.ambiguousMapping && <Text type="warning">{tSharedJson("nodeCountMismatch")}</Text>}
                           {sourceInspection.placeholderCount > 0 && (
                             <span className={styles.inspectBadge}>
                               {tJson("inspectPlaceholders", { count: sourceInspection.placeholderCount })}
@@ -1297,7 +1201,15 @@ const JSONTranslator = () => {
                     ? (sourceOptions.find((option) => option.value === runContext.targetLang)?.label ?? runContext.targetLang)
                     : undefined
                 }>
-                {isTranslating && <JsonLiveStream embedded store={liveLinesStore} processedCount={progressInfo.current} />}
+                {isTranslating && (
+                  <LiveTranslationResults
+                    storageKey="json-translate-liveExpanded"
+                    waitingLabel={tJson("liveWaiting")}
+                    noneSucceededLabel={tJson("liveNoneSucceeded")}
+                    store={liveLinesStore}
+                    processedCount={progressInfo.current}
+                  />
+                )}
               </TranslationProgressStrip>
             )}
           </div>

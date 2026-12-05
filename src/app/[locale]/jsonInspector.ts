@@ -3,8 +3,9 @@ import { JSONPath } from "jsonpath-plus";
 import type { JsonObject, JsonPathNode, JsonValue, KeyMapping } from "@/app/types";
 import { inspectJsonNumbers, maskInexactRecordIds } from "@/app/lib/translation/formats/jsonNumbers";
 import type { JsonPlaceholderMode } from "@/app/lib/translation/formats/jsonPlaceholders";
-import { filterObjectPropertyMatches, isAmbiguousJsonPathKey, pairingAncestors, queryJsonNodePath, splitTopLevelCommas } from "@/app/utils/jsonPathUtils";
+import { isAmbiguousJsonPathKey, queryJsonNodePath, splitTopLevelCommas } from "@/app/utils/jsonPathUtils";
 import { isJsonObject, preprocessJson } from "@/app/utils/jsonUtils";
+import { activeFieldMappings, resolveFieldMappings, type MappingIssue } from "./jsonFieldMapping";
 import { inspectSelectiveJson } from "./selectiveJson";
 
 export type TranslateMode = "allKeys" | "nodeKeys" | "keyMapping" | "selectiveKey" | "i18nMode";
@@ -27,6 +28,9 @@ export interface JsonInspection {
   canFormat: boolean;
   totalStrings: number | null;
   matchedCount: number | null;
+  missingMappingTargets: number;
+  ambiguousMapping: boolean;
+  mappingIssue?: MappingIssue;
   previewItems: JsonPreviewItem[];
   placeholderCount: number;
   numberWarning: { kind: "unsafe" | "rounded"; detail: string } | null;
@@ -112,6 +116,33 @@ const extractTopLevelNodePaths = (root: JsonValue): string[] => {
   return paths;
 };
 
+export function selectNodeStrings(holder: { v: JsonValue }, paths: string[]): JsonPathNode[] | undefined {
+  const leaves: JsonPathNode[] = [];
+  const seen = new WeakMap<object, Set<string>>();
+  let matched = false;
+  for (const path of paths) {
+    const matches = queryJsonNodePath(path, holder.v);
+    if (!matches) return undefined;
+    for (const match of matches) {
+      matched = true;
+      const nodes = typeof match.value === "object" && match.value !== null
+        ? JSONPath({ path: "$..*", json: match.value, resultType: "all" }) as JsonPathNode[]
+        : [match];
+      for (const hit of nodes) {
+        if (typeof hit.value !== "string") continue;
+        const node = hit.parent == null ? { ...hit, parent: holder, parentProperty: "v" } : hit;
+        const keys = seen.get(node.parent) ?? new Set<string>();
+        const key = String(node.parentProperty);
+        if (keys.has(key)) continue;
+        keys.add(key);
+        seen.set(node.parent, keys);
+        leaves.push(hit === match ? node : { ...node, path: match.path + node.path.slice(1) });
+      }
+    }
+  }
+  return matched ? leaves : undefined;
+}
+
 export function inspectJsonSource(params: InspectJsonParams): JsonInspection | null {
   const {
     sourceText,
@@ -136,6 +167,8 @@ export function inspectJsonSource(params: InspectJsonParams): JsonInspection | n
     canFormat: false,
     totalStrings: null,
     matchedCount: null,
+    missingMappingTargets: 0,
+    ambiguousMapping: false,
     previewItems: [],
     placeholderCount: 0,
     numberWarning: null,
@@ -181,6 +214,9 @@ export function inspectJsonSource(params: InspectJsonParams): JsonInspection | n
   const totalStrings = typeof parsed === "string" ? 1 : stringLeafNodes.length;
   const topLevelNodePaths = extractTopLevelNodePaths(parsed);
 
+  let missingMappingTargets = 0;
+  let ambiguousMapping = false;
+  let mappingIssue: MappingIssue | undefined;
   let matchedItems: JsonPreviewItem[] = [];
   let configStatus: JsonConfigStatus = "ready";
   let suggestedMode: TranslateMode | null = null;
@@ -200,112 +236,27 @@ export function inspectJsonSource(params: InspectJsonParams): JsonInspection | n
     if (paths.length === 0) {
       configStatus = "emptySelection";
     } else {
-      const pathNodes: JsonPathNode[] = [];
-      let hasInvalid = false;
-      for (const raw of paths) {
-        const matches = queryJsonNodePath(raw, parsed);
-        if (!matches) {
-          hasInvalid = true;
-          break;
-        }
-        pathNodes.push(...matches);
-      }
-      if (hasInvalid || pathNodes.length === 0) {
-        configStatus = "invalidConfig";
-      } else {
-        const leaves: JsonPathNode[] = [];
-        for (const node of pathNodes) {
-          if (typeof node.value === "string") {
-            leaves.push(node);
-            continue;
-          }
-          if (typeof node.value !== "object" || node.value == null) continue;
-          const descendants = JSONPath({ path: "$..*", json: node.value, resultType: "all" }) as JsonPathNode[];
-          for (const d of descendants) leaves.push(d);
-        }
-        const seen = new WeakMap<object, Set<string>>();
-        for (const node of leaves) {
-          if (typeof node.value !== "string") continue;
-          const props = seen.get(node.parent) ?? new Set<string>();
-          const prop = String(node.parentProperty);
-          if (props.has(prop)) continue;
-          props.add(prop);
-          seen.set(node.parent, props);
-          matchedItems.push({ path: formatDisplayPath(node.path), value: node.value });
-        }
-        if (matchedItems.length === 0) configStatus = "emptySelection";
+      const leaves = selectNodeStrings({ v: parsed }, paths);
+      if (!leaves) configStatus = "invalidConfig";
+      else {
+        matchedItems = leaves.map((node) => ({ path: formatDisplayPath(node.path), value: node.value as string }));
+        if (!leaves.length) configStatus = "emptySelection";
       }
     }
   } else if (translateMode === "keyMapping") {
-    const activeMappings: KeyMapping[] = showSimpleInput
-      ? splitTopLevelCommas(simpleInputKey)
-          .map((k) => k.trim())
-          .filter(Boolean)
-          .filter((k, idx, arr) => arr.indexOf(k) === idx)
-          .map((k, idx) => ({ inputKey: k, outputKey: k, id: idx + 1 }))
-      : keyMappings;
-
-    const filledMappings = activeMappings.filter((m) => m.inputKey && m.outputKey);
-    if (filledMappings.length === 0) {
-      configStatus = "emptySelection";
-    } else {
-      const nodesByKey = new Map<string, JsonPathNode[]>();
-      const nodesForKey = (key: string) => {
-        const cached = nodesByKey.get(key);
-        if (cached) return cached;
-        const matches = JSONPath({ path: `$..${key}`, json: parsed, resultType: "all" }) as JsonPathNode[];
-        const filtered = filterObjectPropertyMatches(matches, key);
-        nodesByKey.set(key, filtered);
-        return filtered;
-      };
-
-      const writers = new Map<JsonPathNode["parent"], Map<JsonPathNode["parentProperty"], JsonPathNode>>();
-      let invalidTarget = false;
-
-      for (const { inputKey, outputKey } of filledMappings) {
-        const inputNodes = nodesForKey(inputKey);
-        const outputNodes = nodesForKey(outputKey);
-        if (inputNodes.length === 0) continue;
-
-        const ancestor = pairingAncestors(inputKey, outputKey);
-        const outputByParent = new Map(outputNodes.map((n) => [ancestor.output(n.path), n]));
-        if (outputByParent.size !== outputNodes.length) continue;
-
-        for (const inNode of inputNodes) {
-          if (typeof inNode.value !== "string") continue;
-          const outNode = outputByParent.get(ancestor.input(inNode.path));
-          if (!outNode) continue;
-          if (outNode.value !== null && typeof outNode.value !== "string") {
-            invalidTarget = true;
-            break;
-          }
-          let byProp = writers.get(outNode.parent);
-          if (!byProp) {
-            byProp = new Map();
-            writers.set(outNode.parent, byProp);
-          }
-          const prev = byProp.get(outNode.parentProperty);
-          if (prev) {
-            if (prev.parent === inNode.parent && prev.parentProperty === inNode.parentProperty) continue;
-            invalidTarget = true;
-            break;
-          }
-          byProp.set(outNode.parentProperty, inNode);
-          matchedItems.push({
-            path: formatDisplayPath(inNode.path),
-            value: inNode.value,
-            targetPath: inNode.path === outNode.path ? undefined : formatDisplayPath(outNode.path),
-          });
-        }
-        if (invalidTarget) break;
-      }
-
-      if (invalidTarget) {
-        configStatus = "invalidConfig";
-        matchedItems = [];
-      } else if (matchedItems.length === 0) {
-        configStatus = "invalidConfig";
-      }
+    const mappings = activeFieldMappings(showSimpleInput, simpleInputKey, keyMappings);
+    const { pairs, missingCount, ambiguous, issue } = resolveFieldMappings(parsed, mappings);
+    missingMappingTargets = missingCount;
+    ambiguousMapping = ambiguous;
+    mappingIssue = issue;
+    if (!mappings.length) configStatus = "emptySelection";
+    else if (issue || !pairs.length) configStatus = "invalidConfig";
+    else {
+      matchedItems = pairs.map(({ input, output, value }) => ({
+        path: formatDisplayPath(input.path),
+        value,
+        targetPath: input.path === output.path ? undefined : formatDisplayPath(output.path),
+      }));
     }
   } else if (translateMode === "selectiveKey") {
     const inspection = inspectSelectiveJson(parsed, selectiveStartKey);
@@ -391,6 +342,9 @@ export function inspectJsonSource(params: InspectJsonParams): JsonInspection | n
     canFormat,
     totalStrings,
     matchedCount: matchedItems.length,
+    missingMappingTargets,
+    ambiguousMapping,
+    mappingIssue,
     previewItems: matchedItems.slice(0, MAX_PREVIEW_ITEMS),
     placeholderCount,
     numberWarning,
@@ -428,7 +382,8 @@ const getAtSegments = (root: JsonValue | undefined, segments: JsonSegment[]): Js
       if (typeof seg !== "number") return undefined;
       cur = cur[seg];
     } else {
-      cur = (cur as Record<string, JsonValue>)[String(seg)];
+      if (typeof seg !== "string" || !Object.hasOwn(cur, seg)) return undefined;
+      cur = cur[seg];
     }
   }
   return cur;
@@ -527,71 +482,72 @@ export function extractJsonLeafPairs(
   };
 }
 
-type MatchedContainer =
-  | { kind: "array"; index: number }
-  | { kind: "object"; expectingKey: boolean; keyMatches: boolean };
+type StringPatch = { value?: string; children?: Map<JsonSegment, StringPatch>; edit?: TextEdit };
+type PatchFrame = { patch?: StringPatch; array: boolean; index: number; key?: string };
+
+function addStringPatch(root: StringPatch, path: JsonSegment[], value: string): StringPatch {
+  let patch = root;
+  for (const key of path) {
+    const children = patch.children ??= new Map<JsonSegment, StringPatch>();
+    let child = children.get(key);
+    if (!child) children.set(key, child = {});
+    patch = child;
+  }
+  patch.value = value;
+  return patch;
+}
 
 const JSON_TOKENS = /"(?:[^"\\]+|\\[\s\S])*"|[{}\[\],:]|[^"{}\[\],:\s]+/g;
 
-export function updateJsonAtSegments(jsonText: string, segments: JsonSegment[], nextValue: string): string | null {
-  try {
-    JSON.parse(jsonText);
-  } catch {
-    return null;
-  }
-
-  // Scan valid JSON for the target token. Track depth for off-path branches so
-  // even deeply nested siblings can be skipped with constant extra storage.
-  const containers: MatchedContainer[] = [];
-  let skippedDepth = 0;
-  let target: { start: number; token: string } | null = null;
-  const tokens = jsonText.matchAll(JSON_TOKENS);
-  for (const match of tokens) {
-    const token = match[0];
-    const opensContainer = token === "{" || token === "[";
-    const closesContainer = token === "}" || token === "]";
-    if (skippedDepth > 0) {
-      if (opensContainer) skippedDepth++;
-      if (closesContainer) skippedDepth--;
-      continue;
-    }
-    if (closesContainer) {
-      containers.pop();
-      continue;
-    }
-
-    const parent = containers.at(-1);
+/** Patch validated scalar paths in one scan, retaining whitespace, numeric literals and duplicate keys. */
+function applyStringPatches(text: string, root: StringPatch, targets: StringPatch[]): string {
+  if (!targets.length) return text;
+  const stack: PatchFrame[] = [];
+  for (const { 0: token, index: start } of text.matchAll(JSON_TOKENS)) {
+    const parent = stack.at(-1);
+    if (token === "}" || token === "]") { stack.pop(); continue; }
     if (token === ",") {
-      if (parent?.kind === "array") parent.index++;
-      if (parent?.kind === "object") parent.expectingKey = true;
+      if (parent) { parent.index++; parent.key = undefined; }
       continue;
     }
     if (token === ":") continue;
-    const segment = segments[containers.length - 1];
-    if (parent?.kind === "object" && parent.expectingKey) {
-      parent.keyMatches = typeof segment === "string" && JSON.parse(token) === segment;
-      parent.expectingKey = false;
+    if (parent && !parent.array && parent.key === undefined) {
+      parent.key = parent.patch?.children ? JSON.parse(token) as string : "";
       continue;
     }
-
-    const matches = !parent || (parent.kind === "array" ? parent.index === segment : parent.keyMatches);
-    const atTarget = containers.length === segments.length;
-    if (matches) {
-      // JSON.parse uses the last occurrence of a duplicate key, even if that
-      // occurrence replaces an ancestor and no longer contains the target.
-      target = atTarget && token.startsWith('"') ? { start: match.index!, token } : null;
-    }
-    if (opensContainer) {
-      if (matches && !atTarget) {
-        containers.push(token === "[" ? { kind: "array", index: 0 } : { kind: "object", expectingKey: true, keyMatches: false });
-      } else {
-        skippedDepth = 1;
-      }
+    const patch = parent ? parent.patch?.children?.get(parent.array ? parent.index : parent.key!) : root;
+    if (token === "{" || token === "[") {
+      stack.push({ patch, array: token === "[", index: 0 });
+    } else if (patch?.value !== undefined) {
+      // JSON.parse resolves duplicates to their final occurrence.
+      patch.edit = { start, end: start + token.length, text: JSON.stringify(patch.value) };
     }
   }
-  if (target === null) return null;
-  if (JSON.parse(target.token) === nextValue) return jsonText;
-  return jsonText.slice(0, target.start) + JSON.stringify(nextValue) + jsonText.slice(target.start + target.token.length);
+  const edits = targets.flatMap(patch => patch.edit ? [patch.edit] : []);
+  return applyTextEdits(text, edits);
+}
+
+function applyTextEdits(text: string, edits: TextEdit[]): string {
+  const parts: string[] = [];
+  let cursor = 0;
+  for (const edit of edits.sort((a, b) => a.start - b.start)) {
+    parts.push(text.slice(cursor, edit.start), edit.text);
+    cursor = edit.end;
+  }
+  parts.push(text.slice(cursor));
+  return parts.join("");
+}
+
+export function updateJsonAtSegments(jsonText: string, segments: JsonSegment[], nextValue: string): string | null {
+  try {
+    const current = getAtSegments(JSON.parse(jsonText), segments);
+    if (typeof current !== "string") return null;
+    if (current === nextValue) return jsonText;
+    const root: StringPatch = {};
+    return applyStringPatches(jsonText, root, [addStringPatch(root, segments, nextValue)]);
+  } catch {
+    return null;
+  }
 }
 
 export type I18nRetryWrite = { path: JsonSegment[]; source: string; language: string; value: string };
@@ -885,13 +841,67 @@ export function applyI18nRetryWrites(
       conflicts.push(...fills.values());
     }
   }
-  edits.sort((a, b) => a.start - b.start);
-  const parts: string[] = [];
-  let cursor = 0;
-  for (const { start, end, text } of edits) {
-    parts.push(jsonText.slice(cursor, start), text);
-    cursor = end;
+  return { text: applyTextEdits(jsonText, edits), conflicts };
+}
+
+// Array offsets cease to identify a row after a review edit. Match unique IDs or
+// unchanged rows first. A single remaining anonymous pair can still be matched.
+function reviewedArrayPositions(before: JsonValue[], draft: JsonValue[]): (number | undefined)[] {
+  const identity = (row: JsonValue) => {
+    if (isJsonObject(row) && (typeof row.id === "string" || Number.isSafeInteger(row.id))) return "id:" + JSON.stringify(row.id);
+    return "row:" + JSON.stringify(row);
+  };
+  if (JSON.stringify(before) === JSON.stringify(draft)) return before.map((_, i) => i);
+  const oldKeys = before.map(identity);
+  const newKeys = draft.map(identity);
+  const uniqueIndices = (keys: string[]) => {
+    const indices = new Map<string, number | undefined>();
+    keys.forEach((key, i) => indices.set(key, indices.has(key) ? undefined : i));
+    return indices;
+  };
+  const oldRows = uniqueIndices(oldKeys);
+  const newRows = uniqueIndices(newKeys);
+  const positions = oldKeys.map(key => oldRows.get(key) === undefined ? undefined : newRows.get(key));
+  const missing = positions.indexOf(undefined);
+  if (before.length === draft.length && missing >= 0 && positions.lastIndexOf(undefined) === missing && oldKeys[missing].startsWith("row:")) {
+    const used = new Set(positions);
+    const free = newKeys.findIndex((key, i) => !used.has(i) && key.startsWith("row:"));
+    if (free === missing) positions[missing] = free;
   }
-  parts.push(jsonText.slice(cursor));
-  return { text: parts.join(""), conflicts };
+  return positions;
+}
+
+/** Apply only changed machine values whose original target is still present in the draft. */
+export function mergeReviewedJson(base: string, recovered: string, draft: string) {
+  if (draft === base) return { text: recovered, conflicts: 0 };
+  const patches: StringPatch = {};
+  const targets: StringPatch[] = [];
+  let conflicts = 0;
+  const edited = JSON.parse(draft) as JsonValue;
+  function visit(before: JsonValue | undefined, after: JsonValue, reviewed: JsonValue | undefined, path: JsonSegment[]) {
+    if (before === after) return;
+    if (typeof after === "string") {
+      if (reviewed === after) return;
+      if (reviewed === before && before !== undefined) {
+        targets.push(addStringPatch(patches, path, after));
+        return;
+      }
+      conflicts++;
+      return;
+    }
+    if (Array.isArray(after) && Array.isArray(before)) {
+      const rows = Array.isArray(reviewed) ? reviewed : [];
+      const positions = reviewedArrayPositions(before, rows);
+      after.forEach((value, i) => {
+        const pos = positions[i];
+        visit(before[i], value, pos === undefined ? undefined : rows[pos], [...path, pos ?? i]);
+      });
+    } else if (isJsonObject(after) && before !== undefined && isJsonObject(before)) {
+      for (const key of Object.keys(after)) {
+        visit(before[key], after[key], reviewed !== undefined && isJsonObject(reviewed) && Object.hasOwn(reviewed, key) ? reviewed[key] : undefined, [...path, key]);
+      }
+    }
+  }
+  visit(JSON.parse(base), JSON.parse(recovered), edited, []);
+  return { text: applyStringPatches(draft, patches, targets), conflicts };
 }
