@@ -77,7 +77,8 @@ export function parseJsonDocument(source: string): ParsedJsonDocument {
   try {
     const value = preprocessJson(source);
     const rootKind = Array.isArray(value) ? "array" : isJsonObject(value) ? "object" : "primitive";
-    return { status: "valid", value, rootKind, hasPrecisionRisk: Boolean(inspectJsonNumbers(source).unsafe) };
+    const { unsafe, rounded } = inspectJsonNumbers(source);
+    return { status: "valid", value, rootKind, hasPrecisionRisk: Boolean(unsafe || rounded) };
   } catch (error) {
     return { status: "invalid", value: null, hasPrecisionRisk: false, errorMessage: getErrorMessage(error) };
   }

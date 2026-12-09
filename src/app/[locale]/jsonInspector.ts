@@ -1,3 +1,4 @@
+import { collectJsonStringLeaves } from "@/app/lib/translation/formats/jsonStringLeaves";
 import JSON5 from "json5";
 import { JSONPath } from "jsonpath-plus";
 import type { JsonObject, JsonPathNode, JsonValue, KeyMapping } from "@/app/types";
@@ -203,15 +204,10 @@ export function inspectJsonSource(params: InspectJsonParams): JsonInspection | n
       ? { kind: "rounded" as const, detail: numInfo.rounded }
       : null;
 
-  const canFormat = !numInfo.unsafe && sourceText.trim() !== JSON.stringify(parsed, null, 2);
+  const canFormat = !numberWarning && sourceText.trim() !== JSON.stringify(parsed, null, 2);
 
-  const allNodes: JsonPathNode[] =
-    typeof parsed === "string"
-      ? []
-      : (JSONPath({ path: "$..*", json: parsed, resultType: "all" }) as JsonPathNode[]);
-
-  const stringLeafNodes = allNodes.filter((n) => typeof n.value === "string");
-  const totalStrings = typeof parsed === "string" ? 1 : stringLeafNodes.length;
+  const stringLeaves = collectJsonStringLeaves({ v: parsed });
+  const totalStrings = stringLeaves.length;
   const topLevelNodePaths = extractTopLevelNodePaths(parsed);
 
   let missingMappingTargets = 0;
@@ -222,14 +218,7 @@ export function inspectJsonSource(params: InspectJsonParams): JsonInspection | n
   let suggestedMode: TranslateMode | null = null;
 
   if (translateMode === "allKeys") {
-    if (typeof parsed === "string") {
-      matchedItems = [{ path: "$", value: parsed }];
-    } else {
-      matchedItems = stringLeafNodes.map((node) => ({
-        path: formatDisplayPath(node.path),
-        value: node.value as string,
-      }));
-    }
+    matchedItems = stringLeaves.map(({ path, value }) => ({ path: formatDisplayPath(path), value }));
     if (matchedItems.length === 0) configStatus = "emptySelection";
   } else if (translateMode === "nodeKeys") {
     const paths = splitTopLevelCommas(nodeKeysPath).map((p) => p.trim()).filter(Boolean);

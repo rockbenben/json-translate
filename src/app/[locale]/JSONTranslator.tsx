@@ -43,11 +43,11 @@ import {
   UpOutlined,
 } from "@ant-design/icons";
 import dynamic from "next/dynamic";
-import { JSONPath } from "jsonpath-plus";
+import { collectJsonStringLeaves } from "@/app/lib/translation/formats/jsonStringLeaves";
 import { useTranslations } from "next-intl";
 import { getLangDir } from "rtl-detect";
 import TranslationSettingsExport from "@/app/components/TranslationSettingsExport";
-import type { JsonPathNode, JsonValue, KeyMapping } from "@/app/types";
+import type { JsonValue, KeyMapping } from "@/app/types";
 import { useCopyToClipboard } from "@/app/hooks/useCopyToClipboard";
 import { exportTranslationFiles } from "@/app/hooks/translation/exportTranslationFiles";
 import { useParseJson } from "@/app/hooks/useParseJson";
@@ -447,21 +447,6 @@ const JSONTranslator = () => {
     return nodes;
   };
 
-  const collectStringLeaves = (jsonObject: JsonValue): CollectedNode[] => {
-    const allNodes = JSONPath({ path: "$..*", json: jsonObject, resultType: "all" }) as JsonPathNode[];
-    return allNodes
-      .filter((node) => typeof node.value === "string")
-      .map((node) => ({ value: node.value as string, write: (v) => (node.parent[node.parentProperty] = v) }));
-  };
-
-  const collectAllKeys = (holder: { v: JsonValue }): CollectedNode[] => {
-    if (typeof holder.v === "string") {
-      const rootText = holder.v;
-      return [{ value: rootText, write: (val) => (holder.v = val) }];
-    }
-    return collectStringLeaves(holder.v);
-  };
-
   const collectNodeKeys = (holder: { v: JsonValue }, jsonPath: string): CollectedNode[] => {
     const paths = splitTopLevelCommas(jsonPath).map((path) => path.trim()).filter(Boolean);
     const nodes = selectNodeStrings(holder, paths);
@@ -597,9 +582,9 @@ const JSONTranslator = () => {
         return;
       }
       if (rounded) message.warning(`${tJson("roundedJsonNumber")} · ${rounded}`);
-      const formattedSource = JSON.stringify(originalJsonObject, null, 2);
-      setSourceText(formattedSource);
-      const captureHistory = createTranslationHistoryRecorder("json", formattedSource);
+      const recordedSource = rounded ? sourceText : JSON.stringify(originalJsonObject, null, 2);
+      if (!rounded) setSourceText(recordedSource);
+      const captureHistory = createTranslationHistoryRecorder("json", recordedSource);
 
       const targetLangs = getActiveTargetLangs();
 
@@ -657,7 +642,7 @@ const JSONTranslator = () => {
         const resultText = JSON.stringify(jsonObject, null, 2);
         const result = {
           text: resultText,
-          sourceText: previous?.sourceText ?? formattedSource,
+          sourceText: previous?.sourceText ?? recordedSource,
           originalSourceText: previous?.originalSourceText ?? sourceText,
         };
         const writeback = draft === undefined
@@ -690,7 +675,7 @@ const JSONTranslator = () => {
             const draft = previous ? editedByLang[editKey] : undefined;
             const retryWrites: I18nRetryWrite[] = [];
             const nodes = collectSafely(() => {
-              if (translateMode === "allKeys") return collectAllKeys(root);
+              if (translateMode === "allKeys") return collectJsonStringLeaves(root);
               if (translateMode === "nodeKeys") return collectNodeKeys(root, nodeKeysPath);
               if (translateMode === "keyMapping") {
                 const { nodes, skipped } = collectKeyMapping(root.v);
@@ -711,7 +696,7 @@ const JSONTranslator = () => {
             let resultText = machineText;
             if (previous && draft !== undefined) {
               if (translateMode === "i18nMode") {
-                const merged = applyI18nRetryWrites(draft, formattedSource, i18nSourceField, retryWrites, [currentTargetLang]);
+                const merged = applyI18nRetryWrites(draft, recordedSource, i18nSourceField, retryWrites, [currentTargetLang]);
                 resultText = merged.text;
                 if (merged.conflicts.length) message.warning(tTranslation("retryKeptEdits"));
               } else {
@@ -721,7 +706,7 @@ const JSONTranslator = () => {
               }
               setEditedByLang((prev) => ({ ...prev, [editKey]: resultText }));
             }
-            allResults[currentTargetLang] = { text: machineText, sourceText: formattedSource, scope, completedLines };
+            allResults[currentTargetLang] = { text: machineText, sourceText: recordedSource, scope, completedLines };
             history.enqueue(resultText);
 
             if (directExport) {
