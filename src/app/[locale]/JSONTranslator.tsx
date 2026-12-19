@@ -163,6 +163,7 @@ const JSONTranslator = () => {
     exportSettings,
     importSettings,
     translationMethod,
+    getSelectedConfig,
     sourceLanguage,
     targetLanguage,
     targetLanguages,
@@ -209,6 +210,7 @@ const JSONTranslator = () => {
     reportLangFailure,
     languageConfigVersion,
   } = useTranslationContext();
+  const translationModel = translationMethod === "qwenMt" ? getSelectedConfig().model : undefined;
 
   const [pendingZip, setPendingZip] = useState<PendingZip | null>(null);
   const [pendingReviewWrites, setPendingReviewWrites] = useState<I18nRetryWrite[]>([]);
@@ -1199,6 +1201,7 @@ const JSONTranslator = () => {
                   setMultiLanguageMode={setMultiLanguageMode}
                   onOpenBatchMultiLang={() => setMultiLangModalOpen(true)}
                   translationMethod={translationMethod}
+                  translationModel={translationModel}
                   disabled={isLocked}
                 />
               </Form>
@@ -1737,6 +1740,8 @@ const JSONTranslator = () => {
           setTargetLanguages={setTargetLanguages}
           setMultiLanguageMode={setMultiLanguageMode}
           sourceLanguage={sourceLanguage}
+          translationMethod={translationMethod}
+          translationModel={translationModel}
         />
       )}
     </Spin>
