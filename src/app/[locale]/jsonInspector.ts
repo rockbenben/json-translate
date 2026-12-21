@@ -550,6 +550,8 @@ type DraftContainer =
       value: JsonObject;
       key?: string;
       keySpacing?: string;
+      keyStart?: number;
+      removedPrefixEnd?: number;
       fills?: Map<string, I18nRetryWrite>;
       replacements?: Map<string, TextEdit>;
     };
@@ -685,6 +687,7 @@ export function applyI18nRetryWrites(
   sourceField: string,
   writes: I18nRetryWrite[],
   targetLanguages: readonly string[] = [],
+  { undo, existing }: { undo?: "machine" | "draft"; existing?: Set<I18nRetryWrite> } = {},
 ): RetryWriteback {
   if (writes.length === 0) return { text: jsonText, conflicts: [] };
   const root = JSON.parse(jsonText) as JsonValue;
@@ -720,7 +723,9 @@ export function applyI18nRetryWrites(
     }
     const scope = arrayScopes.get(write);
     let parent: JsonValue | undefined;
-    if (scope === undefined) {
+    if (undo === "machine") {
+      parent = getAtSegments(root, path);
+    } else if (scope === undefined) {
       parent = matchNamedRecord(sourceJson, root, path, readSourceId, readDraftId);
     } else {
       // The offset can move. An explicit ID must match uniquely before a target
@@ -735,8 +740,12 @@ export function applyI18nRetryWrites(
       conflicts.push(write);
       continue;
     }
-    if (Object.hasOwn(parent, language) && parent[language] != null) continue;
-    if (parent[sourceField] !== source) {
+    if (undo) {
+      if (original[language] != null || typeof parent[language] !== "string") continue;
+    } else if (Object.hasOwn(parent, language) && parent[language] != null) {
+      existing?.add(write);
+      continue;
+    } else if (parent[sourceField] !== source) {
       conflicts.push(write);
       continue;
     }
@@ -796,12 +805,28 @@ export function applyI18nRetryWrites(
     if (token === ":") continue;
     if (parent?.kind === "object" && parent.key === undefined) {
       parent.key = JSON.parse(token) as string;
+      parent.keyStart = previousEnd;
       parent.keySpacing ??= jsonText.slice(previousEnd, start);
       continue;
     }
 
     const key = parent?.kind === "object" ? parent.key : undefined;
-    if (parent?.kind === "object" && key !== undefined && token === "null") {
+    if (undo && parent?.kind === "object" && key !== undefined && token.startsWith('"')) {
+      const write = parent.fills?.get(key);
+      if (write) {
+        const original = getAtSegments(sourceJson, write.path);
+        let edit = { start, end: tokenEnd, text: "null" };
+        if (original !== undefined && isJsonObject(original) && !Object.hasOwn(original, key)) {
+          // Remove the preceding comma, or the following one for leading properties.
+          const from = parent.keyStart!;
+          const first = jsonText[from - 1] === "{" || parent.removedPrefixEnd === from;
+          const end = first ? tokenEnd + (/^\s*,/.exec(jsonText.slice(tokenEnd))?.[0].length ?? 0) : tokenEnd;
+          if (first) parent.removedPrefixEnd = end;
+          edit = { start: first ? from : from - 1, end, text: "" };
+        }
+        (parent.replacements ??= new Map()).set(key, edit);
+      }
+    } else if (parent?.kind === "object" && key !== undefined && token === "null") {
       const write = parent.fills?.get(key);
       if (write) {
         (parent.replacements ??= new Map()).set(key, { start, end: tokenEnd, text: JSON.stringify(write.value) });
@@ -874,6 +899,23 @@ export function mergeReviewedJson(base: string, recovered: string, draft: string
       if (reviewed === before && before !== undefined) {
         targets.push(addStringPatch(patches, path, after));
         return;
+      }
+      // A multiline value retries as one unit. Keep edits only on the lines they affect.
+      if (typeof before === "string" && typeof reviewed === "string" && before.includes("\n")) {
+        const original = before.split("\n");
+        const translated = after.split("\n");
+        const lines = reviewed.split("\n");
+        if (original.length === translated.length && original.length === lines.length) {
+          let conflict = false;
+          original.forEach((line, i) => {
+            if (lines[i] === line) lines[i] = translated[i];
+            else if (translated[i] !== line && lines[i] !== translated[i]) conflict = true;
+          });
+          const merged = lines.join("\n");
+          if (merged !== reviewed) targets.push(addStringPatch(patches, path, merged));
+          if (conflict) conflicts++;
+          return;
+        }
       }
       conflicts++;
       return;

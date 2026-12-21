@@ -470,6 +470,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
   margin-inline-start: auto;
 }
 
@@ -500,6 +502,11 @@
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
+.langTab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .langTab:hover {
   border-color: var(--accent-border);
   color: var(--text-primary);
@@ -510,6 +517,12 @@
   border-color: var(--accent-border);
   color: var(--accent-text);
   font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .langTab {
+    transition: none;
+  }
 }
 
 .outputBody {

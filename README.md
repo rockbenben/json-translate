@@ -60,7 +60,10 @@ Existing target-language fields are skipped rather than overwritten, so re-runni
 
 - **Schema-Preserving**: Only string values are collected and sent; keys, key order, nesting, arrays, numbers, booleans, and `null` are never part of the request.
 - **Mapped Translation**: Write results to different output keys (`name` → `name_zh`) so the source values survive alongside the translation.
-- **Multi-Language Output**: Translate into several target languages in one pass — each exported as its own file, or merged inline in i18n mode.
+- **Preview and export** — review translations before saving by default. Turn on **Auto export** to save immediately. You can still export again from the preview.
+- **Multi-language output** — switch languages to review each translation. Export all files or use the arrow to save just the current language. In i18n mode, translations share one JSON file.
+- **ZIP export** — Translation batches save files separately by default. Turn on **Download as ZIP** to package multiple outputs. A single output saves directly. Large batches can span multiple ZIP files, and oversized outputs save separately. The export folder only controls where files are saved.
+- **Retrying saves** — Use **Resume translation** to continue an interrupted translation. If only saving failed, use **Retry export** to save the pending output without translating again. Single-source runs keep the preview even with **Auto export** enabled. i18n merge produces one JSON file; an invalid draft stays available for correction.
 - **Forgiving Input**: JSON5 is accepted — trailing commas, comments, unquoted keys, single quotes — and a bare fragment without its outer `{}` / `[]` is wrapped for you.
 - **Precision Warnings**: Integers beyond the IEEE-754 safe range (snowflake IDs, order numbers) and integer-like keys that a JSON round-trip re-sorts are flagged before you ship the file.
 - **Glossary**: Lock brand names, SKUs, and API terms to a fixed translation — enforced in the LLM prompt and re-checked against the output, so the same term renders identically in every locale.

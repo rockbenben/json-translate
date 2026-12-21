@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useDeferredValue, useMemo, useState } from "react";
+import React, { useDeferredValue, useMemo, useRef, useState } from "react";
 import {
   Alert,
   App,
@@ -15,7 +15,6 @@ import {
   Select,
   Space,
   Spin,
-  Switch,
   Tag,
   Tooltip,
   Typography,
@@ -28,8 +27,6 @@ import {
   ControlOutlined,
   CopyOutlined,
   DownOutlined,
-  DownloadOutlined,
-  ExportOutlined,
   FileTextOutlined,
   FormatPainterOutlined,
   GlobalOutlined,
@@ -49,25 +46,15 @@ import { getLangDir } from "rtl-detect";
 import TranslationSettingsExport from "@/app/components/TranslationSettingsExport";
 import type { JsonValue, KeyMapping } from "@/app/types";
 import { useCopyToClipboard } from "@/app/hooks/useCopyToClipboard";
-import { exportTranslationFiles } from "@/app/hooks/translation/exportTranslationFiles";
 import { useParseJson } from "@/app/hooks/useParseJson";
 import useFileUpload from "@/app/hooks/useFileUpload";
 import { useLocalStorage } from "@/app/hooks/useLocalStorage";
 import { useTextStats } from "@/app/hooks/useTextStats";
 import { useExportFilename } from "@/app/hooks/useExportFilename";
-import { useFileExport } from "@/app/hooks/useFileExport";
 import { useRevealResult } from "@/app/hooks/useRevealResult";
-import {
-  estimateZipBytes,
-  finalizeBatchZip,
-  checkZipSize,
-  type ZipEntry,
-} from "@/app/hooks/translation/batchZip";
 import {
   applyRemoveCharsToLines,
   describeError,
-  describeExport,
-  downloadFile,
   getFileTypePresetConfig,
   isAbortError,
   isCascadedAbort,
@@ -88,14 +75,13 @@ import LanguageSelector from "@/app/components/LanguageSelector";
 import ApiStatusBlock from "@/app/components/ApiStatusBlock";
 import { useTranslationContext } from "@/app/components/TranslationContext";
 import StatsFooter from "@/app/components/StatsFooter";
-import ToggleRow from "@/app/components/styled/ToggleRow";
-import TranslationProgressStrip from "@/app/components/TranslationProgressStrip";
+import { TranslationExportOptions, useExportOptions } from "@/app/components/TranslationExportOptions";
+import TranslationRunProgress from "@/app/components/TranslationRunProgress";
 import AdvancedTranslationSettings from "@/app/components/AdvancedTranslationSettings";
 import TranslateFailurePanel from "@/app/components/TranslateFailurePanel";
 import UploadSourceCard from "@/app/components/UploadSourceCard";
-import { useLockExportFolder } from "@/app/components/ExportFolder";
+import TranslationResultExport, { RetryFailedExports, useTranslationExport } from "@/app/components/TranslationResultExport";
 import { activeFieldMappings, resolveFieldMappings, simpleMappingKeys } from "./jsonFieldMapping";
-import LiveTranslationResults from "@/app/components/LiveTranslationResults";
 import { JsonPairsReview, JsonSideBySideCompare } from "./JsonResultPanels";
 import {
   applyI18nRetryWrites,
@@ -124,11 +110,7 @@ const JSON_MIME = "application/json;charset=utf-8";
 const SINGLE_EDIT_KEY = "__single__";
 
 type OutputView = "source" | "pairs" | "compare";
-type JsonTranslationResult = { text: string; sourceText: string; originalSourceText?: string; completedLines?: (string | undefined)[]; scope?: string };
-
-type PendingZip = Pick<Parameters<typeof finalizeBatchZip>[0], "sourceFileName" | "isRetry" | "hasFailures"> & {
-  entries: (ZipEntry & { language: string })[];
-};
+type JsonTranslationResult = { generated?: (I18nRetryWrite & { keepDraft?: boolean })[]; text: string; sourceText: string; originalSourceText?: string; completedLines?: (string | undefined)[]; scope?: string };
 
 const canStripJsonWrapper = (text: string): boolean => {
   const trimmed = text.trim();
@@ -153,12 +135,13 @@ const JSONTranslator = () => {
   const tTranslation = useTranslations("translation");
   const { sourceOptions } = useLanguageOptions();
   const { copyToClipboard } = useCopyToClipboard();
-  const exportFile = useFileExport();
 
   const { message } = App.useApp();
   const { token } = theme.useToken();
-  const upload = useFileUpload();
-  const { isFileProcessing, multipleFiles, sourceText, setSourceText } = upload;
+  const upload = useFileUpload("json-translate");
+  const { isFileProcessing, multipleFiles, sourceText, setSourceText, uploadMode, readFile } = upload;
+  const batch = uploadMode === "multiple";
+  const mergedByFile = useRef(new WeakMap<File, { text: string; languages: Set<string> }>());
   const {
     exportSettings,
     importSettings,
@@ -167,7 +150,7 @@ const JSONTranslator = () => {
     sourceLanguage,
     targetLanguage,
     targetLanguages,
-    setTargetLanguages,
+    setTargetLanguages: updateTargetLanguages,
     useCache,
     setUseCache,
     removeChars,
@@ -192,14 +175,9 @@ const JSONTranslator = () => {
     isDisposed,
     handleLanguageChange,
     handleSwapLanguages,
-    requestCancel,
     isCancelRequested,
-    runCancelled,
-    progressPercent,
-    progressInfo,
-    runContext,
+    isRunActiveOrStopped,
     resetProgress,
-    liveLinesStore,
     clearLiveLines,
     recordLiveLine,
     retryCount,
@@ -207,55 +185,85 @@ const JSONTranslator = () => {
     requestTimeoutSec,
     setRequestTimeoutSec,
     runTranslation,
+    runBatchTranslation,
+    getActiveBatchFile,
+    saveBatchFiles,
+    continueAsBatch,
+    getBatchSource,
+    lockedBatchTemplate,
+    isCarriedFile,
+    onBatchChange,
+    noteFileFailure,
     reportLangFailure,
     languageConfigVersion,
+    preserveTargetResults,
   } = useTranslationContext();
   const translationModel = translationMethod === "qwenMt" ? getSelectedConfig().model : undefined;
 
-  const [pendingZip, setPendingZip] = useState<PendingZip | null>(null);
   const [pendingReviewWrites, setPendingReviewWrites] = useState<I18nRetryWrite[]>([]);
-  const [isRetryingZip, setIsRetryingZip] = useState(false);
-  const isLocked = isTranslating || isRetryingZip;
-  useLockExportFolder(isLocked);
+  const { exporting, runExport, wasSaved, failedIds, clearFailed, saveFiles, saveCurrent } = useTranslationExport(isTranslating, sourceText);
+  const isLocked = isTranslating || exporting;
 
-  // 落盘 —— 与 chinese-conversion-directExport 对齐;本文件其余设置本来就全部落盘,
-  // 只漏了这一个。
-  const [directExport, setDirectExport] = useLocalStorage("json-translate-directExport", false);
-  // 默认关：多语言默认仍逐文件落盘，ZIP 只给「一次上百个语种、浏览器会拦
-  // 连续下载」的场景。i18nMode 的合并产物本来就只有一份，不受它影响。
-  const [zipMultiLanguage, setZipMultiLanguage] = useLocalStorage<boolean>("json-translate-zipMultiLanguage", false);
   const [translationResults, setTranslationResults] = useState<Record<string, JsonTranslationResult>>({});
   const [editedByLang, setEditedByLang] = useState<Record<string, string>>({});
   const [selectedResultLang, setSelectedResultLang] = useState<string | null>(null);
 
   const [translateMode, setTranslateMode] = useLocalStorage<TranslateMode>("json-translate-mode", "allKeys");
+  const options = useExportOptions("json-translate", multipleFiles.length, multiLanguageMode && translateMode !== "i18nMode" ? targetLanguages.length : 1, 1, uploadMode === "multiple");
+  const { zipFor, zipPreferred } = options;
   const [outputView, setOutputView] = useLocalStorage<OutputView>("json-translate-outputView", "source");
   const [scopePreviewOpen, setScopePreviewOpen] = useState(false);
   const [quickPickFilter, setQuickPickFilter] = useState("");
 
-  // Source changes invalidate every result. A change to the target selection
-  // also invalidates the merged i18n document because it contains all targets.
-  const [seenConfig, setSeenConfig] = useState({ sourceLanguage, version: languageConfigVersion });
+  // The batch stays open while a save is pending, even when every translation succeeded.
+  React.useEffect(() => {
+    if (lockedBatchTemplate === undefined) mergedByFile.current = new WeakMap();
+  }, [lockedBatchTemplate]);
+
+  const setTargetLanguages = (next: string[]) => {
+    if (batch && translateMode === "i18nMode" && multiLanguageMode) {
+      const removed = targetLanguages.filter((lang) => !next.includes(lang));
+      for (const file of multipleFiles) {
+        const prior = mergedByFile.current.get(file);
+        for (const lang of removed) prior?.languages.delete(lang);
+      }
+    }
+    updateTargetLanguages(next, batch ? multipleFiles : undefined, activeResult?.sourceText === sourceText);
+  };
+
+  const i18nSourceField = sourceLanguage === "auto" ? "en" : sourceLanguage;
+  const [seenConfig, setSeenConfig] = useState({ sourceLanguage, targetLanguages, version: languageConfigVersion });
   const sourceLanguageChanged = seenConfig.sourceLanguage !== sourceLanguage;
   if (sourceLanguageChanged || seenConfig.version !== languageConfigVersion) {
-    setSeenConfig({ sourceLanguage, version: languageConfigVersion });
-    setPendingZip(null);
-    setPendingReviewWrites([]);
-    if (sourceLanguageChanged || translateMode === "i18nMode") {
+    setSeenConfig({ sourceLanguage, targetLanguages, version: languageConfigVersion });
+    clearFailed();
+    const combined = translationResults.combined;
+    const removed = combined?.generated?.filter(({ language }) => !targetLanguages.includes(language)) ?? [];
+    const keepMerged = multiLanguageMode && translateMode === "i18nMode" && !sourceLanguageChanged
+      && (preserveTargetResults || (batch && onBatchChange) || seenConfig.targetLanguages.some((lang) => !targetLanguages.includes(lang)));
+    if (keepMerged && combined && removed.length) {
+      const source = combined.originalSourceText ?? combined.sourceText;
+      const languages = [...targetLanguages, ...seenConfig.targetLanguages];
+      const text = applyI18nRetryWrites(combined.text, source, i18nSourceField, removed, languages, { undo: "machine" }).text;
+      const generated = combined.generated?.filter(({ language }) => targetLanguages.includes(language));
+      setTranslationResults({ combined: { ...combined, text, generated } });
+      const draft = editedByLang[SINGLE_EDIT_KEY];
+      if (draft !== undefined && isValidJsonString(draft)) {
+        const generatedInDraft = removed.filter((write) => !write.keepDraft);
+        const reviewed = applyI18nRetryWrites(draft, source, i18nSourceField, generatedInDraft, languages, { undo: "draft" });
+        setEditedByLang({ [SINGLE_EDIT_KEY]: reviewed.text });
+      }
+      setPendingReviewWrites((writes) => writes.filter(({ language }) => targetLanguages.includes(language)));
+    }
+    if (!keepMerged) setPendingReviewWrites([]);
+    if (sourceLanguageChanged || (translateMode === "i18nMode" && !keepMerged)) {
       setTranslationResults({});
       setEditedByLang({});
       setSelectedResultLang(null);
-    } else {
+    } else if (!keepMerged) {
       const allowed = new Set(multiLanguageMode ? targetLanguages : [targetLanguage, SINGLE_EDIT_KEY]);
-      setEditedByLang((prev) => {
-        const next: Record<string, string> = {};
-        let changed = false;
-        for (const [k, v] of Object.entries(prev)) {
-          if (allowed.has(k)) next[k] = v;
-          else changed = true;
-        }
-        return changed ? next : prev;
-      });
+      setTranslationResults((prev) => Object.fromEntries(Object.entries(prev).filter(([lang]) => allowed.has(lang))));
+      setEditedByLang((prev) => Object.fromEntries(Object.entries(prev).filter(([lang]) => allowed.has(lang))));
     }
   }
   const [placeholderMode, setPlaceholderMode] = useLocalStorage<JsonPlaceholderMode>("json-translate-placeholderMode", "auto");
@@ -269,13 +277,12 @@ const JSONTranslator = () => {
   const [selectiveField, setSelectiveField] = useLocalStorage("json-translate-selectiveField", "");
   const [advancedOpen, setAdvancedOpen] = useLocalStorage<boolean>("json-translate-advancedOpen", false);
   const [multiLangModalOpen, setMultiLangModalOpen] = useState(false);
-  const { customFileName, setCustomFileName, generateFileName } = useExportFilename("json-translate");
+  const { customFileName, setCustomFileName, generateFileName } = useExportFilename("json-translate", getBatchSource);
 
   const deferredSourceText = useDeferredValue(sourceText);
   const sourceStats = useTextStats(sourceText);
   const firstReviewConflict = pendingReviewWrites[0];
   const hasReviewConflicts = pendingReviewWrites.length > 0;
-  const showResults = !directExport || pendingZip !== null || hasReviewConflicts;
   const availableResultLangs = useMemo(
     () => (multiLanguageMode && translateMode !== "i18nMode" ? targetLanguages.filter((code) => Boolean(translationResults[code])) : []),
     [multiLanguageMode, translateMode, targetLanguages, translationResults],
@@ -283,27 +290,24 @@ const JSONTranslator = () => {
   const activeResultLang =
     selectedResultLang && availableResultLangs.includes(selectedResultLang) ? selectedResultLang : (availableResultLangs[0] ?? null);
   const combinedResult = multiLanguageMode && translateMode === "i18nMode" ? translationResults.combined : undefined;
-  const singleResult = multiLanguageMode ? combinedResult : translationResults[targetLanguage];
-  const activeResult = activeResultLang ? translationResults[activeResultLang] : translatedText ? singleResult : undefined;
-  const hasVisibleResult = showResults && Boolean(activeResult);
-  const hasBatchResults = Boolean(combinedResult || availableResultLangs.length > 0);
+  const activeResult = activeResultLang ? translationResults[activeResultLang]
+    : multiLanguageMode ? combinedResult : translatedText ? translationResults[targetLanguage] : undefined;
+  const hasVisibleResult = Boolean(activeResult);
   // 有失败时不自动滚到结果：失败面板在结果上方，滚过去会把「哪几行失败 / 重试」
   // 挤出视野，让一次部分失败看起来像全成功。
   // 取消后保留进度条作为续跑凭据，不把用户带到可能存在的半成品结果上。
   const resultRef = useRevealResult(
     isTranslating,
-    hasVisibleResult && !pendingZip && !hasReviewConflicts && !(failedCount > 0 || failedLangs.length > 0 || runHadFailures) && !isCancelRequested(),
+    hasVisibleResult && !hasReviewConflicts && !(failedCount > 0 || failedLangs.length > 0 || runHadFailures) && !isCancelRequested(),
   );
 
   // removeChars must clean ONLY translated TEXT — never keys or JSON structure.
   const applyRemoveChars = (text: string): string => applyRemoveCharsToLines([text], removeChars)[0];
 
-  const i18nSourceField = sourceLanguage === "auto" ? "en" : sourceLanguage;
-
   // ─── 实时 JSON 探针与字段候选 ──────────────────────────────────────────
   const sourceInspection = useMemo(
     () =>
-      inspectJsonSource({
+      batch ? null : inspectJsonSource({
         sourceText: deferredSourceText,
         translateMode,
         sourceLanguage,
@@ -317,6 +321,7 @@ const JSONTranslator = () => {
         placeholderMode: activePlaceholderMode,
       }),
     [
+      batch,
       deferredSourceText,
       translateMode,
       sourceLanguage,
@@ -375,6 +380,7 @@ const JSONTranslator = () => {
   const translateCollected = async (
     nodes: CollectedNode[],
     currentTargetLang: string,
+    file: { fileName: string; fileIndex: number; totalFiles: number },
     onTiming: (timing: TranslationTiming) => void,
     completedLines?: (string | undefined)[],
   ) => {
@@ -390,16 +396,16 @@ const JSONTranslator = () => {
       nodes.map((n) => n.value),
       translationMethod,
       currentTargetLang,
-      0,
-      1,
+      file.fileIndex,
+      file.totalFiles,
       undefined,
       {
-        fileName: multipleFiles[0]?.name || "translated.json",
+        fileName: file.fileName,
         collectSoftFilled: softFilled,
         completedLines,
         valuePolicy,
         onTiming,
-        onLineTranslated: (result) => recordLiveLine(result),
+        onLineTranslated: batch ? undefined : recordLiveLine,
       },
       true,
     );
@@ -409,23 +415,27 @@ const JSONTranslator = () => {
     return softFilled.size ? lines.map((line, i) => softFilled.has(i) ? undefined : line) : undefined;
   };
 
-  const collectI18n = (jsonObject: JsonValue, currentTargetLang: string, retryWrites?: I18nRetryWrite[]): CollectedNode[] => {
+  const collectI18n = (jsonObject: JsonValue, currentTargetLang: string, retryWrites?: I18nRetryWrite[], prior?: JsonValue): CollectedNode[] => {
     const sourceField = sourceLanguage === "auto" ? "en" : sourceLanguage;
     const nodes: CollectedNode[] = [];
     let sourceFieldFound = false;
 
-    const processObject = (obj: JsonValue, path?: JsonSegment[]) => {
+    const processObject = (obj: JsonValue, path?: JsonSegment[], saved?: JsonValue) => {
       if (typeof obj !== "object" || obj === null) return;
       if (Array.isArray(obj)) {
-        obj.forEach((child, index) => processObject(child, path && [...path, index]));
+        obj.forEach((child, index) => processObject(child, path && [...path, index], Array.isArray(saved) ? saved[index] : undefined));
         return;
       }
 
       const record = obj as Record<string, JsonValue>;
+      const priorRecord = saved && isJsonObject(saved) ? saved : undefined;
       const sourceValue = record[sourceField];
       if (typeof sourceValue === "string") {
         sourceFieldFound = true;
-        if (record[currentTargetLang] == null) {
+        const translated = priorRecord?.[currentTargetLang];
+        if (record[currentTargetLang] == null && typeof translated === "string") {
+          record[currentTargetLang] = translated;
+        } else if (record[currentTargetLang] == null) {
           nodes.push({
             value: sourceValue,
             write: (value, newlyTranslated) => {
@@ -436,11 +446,11 @@ const JSONTranslator = () => {
         }
       }
       for (const [key, value] of Object.entries(record)) {
-        processObject(value, path && [...path, key]);
+        processObject(value, path && [...path, key], priorRecord?.[key]);
       }
     };
 
-    processObject(jsonObject, retryWrites ? [] : undefined);
+    processObject(jsonObject, retryWrites ? [] : undefined, prior);
     if (!sourceFieldFound) {
       throw new Error(
         `${tJson("i18nSourceFieldMissing", { field: sourceField })} ${t("example")}: \u2066{"key": {"${sourceField}": "text"}}\u2069`,
@@ -456,11 +466,10 @@ const JSONTranslator = () => {
     return nodes.map((node) => ({ value: node.value as string, write: (value) => (node.parent[node.parentProperty] = value) }));
   };
 
-  const collectKeyMapping = (jsonObject: JsonValue): { nodes: CollectedNode[]; skipped: number } => {
+  const collectKeyMapping = (jsonObject: JsonValue) => {
     const mappings = activeFieldMappings(showSimpleInput, simpleInputKey, keyMappings);
     const { pairs, missingCount, ambiguous, issue } = resolveFieldMappings(jsonObject, mappings);
     if (ambiguous) {
-      markRunHadFailures();
       message.warning({ content: tSharedJson("nodeCountMismatch"), key: "keymapping-ambiguous", duration: 10 });
     }
     if (issue) throw new Error(`${tJson(issue.kind)} · ${issue.detail}`);
@@ -469,7 +478,7 @@ const JSONTranslator = () => {
       value,
       write: (translation: string) => { output.parent[output.parentProperty] = translation; },
     }));
-    return { nodes, skipped: missingCount };
+    return { nodes, skipped: missingCount, ambiguous };
   };
 
   const collectSelectiveKey = (jsonObject: JsonValue): CollectedNode[] => {
@@ -539,17 +548,37 @@ const JSONTranslator = () => {
     };
   };
 
-  const handleExportFile = () => {
-    const { content, fileName } = buildExportArtifact(activeResultLang);
-    return exportFile(content, fileName, JSON_MIME);
+  const validateExports = (entries: { content: string; name: string }[]) => {
+    const invalid = entries.filter(({ content }) => !isValidJsonString(content));
+    if (!invalid.length) return true;
+    message.error(tSharedJson("invalidJson") + " · " + invalid.map(({ name }) => name).join(", "), 10);
+    return false;
   };
 
-  const exportResolvedReview = (content: string) => {
-    if (directExport) return exportFile(content, buildExportArtifact("combined").fileName, JSON_MIME);
+  const onAddToSingle = (file: File) => {
+    const languages = Object.keys(translationResults).filter((lang) => translationResults[lang].sourceText === sourceText);
+    if (!languages.length) {
+      clearResults();
+      return true;
+    }
+    const results = languages.map((lang) => {
+      const { content, fileName } = buildExportArtifact(lang);
+      return { lang, entries: [{ name: fileName, content, mimeType: JSON_MIME }] };
+    });
+    if (!validateExports(results.flatMap(({ entries }) => entries))) return false;
+    if (combinedResult) mergedByFile.current.set(file, { text: combinedResult.text, languages: new Set(targetLanguages) });
+    return continueAsBatch(file, sourceText, results.filter(({ lang }) => !translationResults[lang].completedLines), wasSaved, customFileName);
+  };
+
+  const handleExportFile = async () => {
+    const { content, fileName } = buildExportArtifact(activeResultLang);
+    if (!validateExports([{ content, name: fileName }])) return;
+    await saveCurrent(activeResultLang, content, fileName, JSON_MIME);
   };
 
   const clearResults = () => {
-    setPendingZip(null);
+    mergedByFile.current = new WeakMap();
+    clearFailed();
     setPendingReviewWrites([]);
     resetProgress();
     clearLiveLines();
@@ -560,8 +589,13 @@ const JSONTranslator = () => {
     clearFailures();
   };
 
-  const performJson = async () => {
-    if (!isScopedRetry()) {
+  const performJson = async (sourceText: string, fileName = multipleFiles[0]?.name || "translated.json", fileIndex = 0, totalFiles = 1) => {
+    const file = { fileName, fileIndex, totalFiles };
+    const batchFile = getActiveBatchFile();
+    const targetLangs = getActiveTargetLangs();
+    const fileMessage = (text: string) => batch ? `${fileName}: ${text}` : text;
+    const failFile = () => batch ? noteFileFailure(fileName, targetLangs) : markRunHadFailures();
+    if (!batch && !isScopedRetry()) {
       setTranslationResults({});
       setEditedByLang({});
       setPendingReviewWrites([]);
@@ -571,99 +605,94 @@ const JSONTranslator = () => {
     let missingMappingTargets = 0;
 
     try {
-      const originalJsonObject = parseJson(sourceText);
+      const originalJsonObject = parseJson(sourceText, batch ? fileName : undefined);
       if (originalJsonObject === null) {
-        markRunHadFailures();
+        failFile();
         return;
       }
 
       const { unsafe, rounded } = inspectJsonNumbers(sourceText);
       if (unsafe) {
-        message.error(`${tJson("unsafeJsonNumber")} · ${unsafe}`);
-        markRunHadFailures();
+        message.error(fileMessage(`${tJson("unsafeJsonNumber")} · ${unsafe}`));
+        failFile();
         return;
       }
-      if (rounded) message.warning(`${tJson("roundedJsonNumber")} · ${rounded}`);
+      if (rounded) message.warning(fileMessage(`${tJson("roundedJsonNumber")} · ${rounded}`));
       const recordedSource = rounded ? sourceText : JSON.stringify(originalJsonObject, null, 2);
-      if (!rounded) setSourceText(recordedSource);
+      if (!batch && !rounded) setSourceText(recordedSource);
       const captureHistory = createTranslationHistoryRecorder("json", recordedSource);
-
-      const targetLangs = getActiveTargetLangs();
 
       if (multiLanguageMode && targetLangs.length === 0) {
         message.error(tTranslation("noTargetLanguage"));
-        markRunHadFailures();
+        failFile();
         return;
       }
-
-      const zipWanted =
-        directExport && zipMultiLanguage && multiLanguageMode && translateMode !== "i18nMode" && targetLangs.length > 1;
-      const zipActive = zipWanted && checkZipSize(estimateZipBytes(sourceText, targetLangs.length, "json"), { message, tTranslation });
-      const zipEntries: PendingZip["entries"] = [];
-      const flushZip = async (hasFailures: boolean) => {
-        if (!zipActive || zipEntries.length === 0 || isDisposed()) return;
-        const archive = {
-          entries: zipEntries,
-          sourceFileName: multipleFiles[0]?.name || "translated.json",
-          isRetry: isScopedRetry(),
-          hasFailures,
-        };
-        const written = await finalizeBatchZip({ ...archive, t, tTranslation, message });
-        if (!written && !isDisposed()) setPendingZip(archive);
-      };
 
       const collectSafely = (collect: () => CollectedNode[] | null): CollectedNode[] | null => {
         try {
           return collect();
         } catch (error: unknown) {
-          message.error(describeError(error, tTranslation), 10);
-          markRunHadFailures();
+          message.error(fileMessage(describeError(error, tTranslation)), 10);
+          failFile();
           return null;
         }
       };
 
       if (translateMode === "i18nMode" && multiLanguageMode) {
-        const previous = isScopedRetry() ? combinedResult : undefined;
-        const jsonObject: JsonValue = previous ? JSON.parse(previous.text) : originalJsonObject;
+        const previous = (!batch || isCarriedFile()) && isScopedRetry() ? combinedResult : undefined;
+        const trackWrites = !batchFile || !!previous;
+        const saved = batchFile ? mergedByFile.current.get(batchFile) : undefined;
+        const priorText = saved?.text ?? previous?.text;
+        // Rebuild from the source so only selected translations carry over.
+        const prior: JsonValue | undefined = priorText ? JSON.parse(priorText) : undefined;
+        const jsonObject = batchFile ? originalJsonObject : prior ?? originalJsonObject;
         const draft = previous ? editedByLang[SINGLE_EDIT_KEY] : undefined;
-        const retryWrites = previous ? [...pendingReviewWrites] : [];
+        const retryWrites: I18nRetryWrite[] = [];
         const history = captureHistory();
 
-        for (const currentTargetLang of targetLangs) {
+        for (const currentTargetLang of batchFile ? targetLanguages : targetLangs) {
           if (isCancelRequested()) break;
           clearLiveLines();
           try {
-            const nodes = collectSafely(() => collectI18n(jsonObject, currentTargetLang, draft === undefined ? undefined : retryWrites));
+            const retained = saved?.languages.has(currentTargetLang) ? prior : undefined;
+            const nodes = collectSafely(() => collectI18n(jsonObject, currentTargetLang, trackWrites ? retryWrites : undefined, retained));
             if (!nodes) return;
-            await translateCollected(nodes, currentTargetLang, history.onTiming);
+            await translateCollected(nodes, currentTargetLang, file, history.onTiming);
           } catch (error: unknown) {
-            reportLangFailure(error, currentTargetLang);
+            reportLangFailure(error, currentTargetLang, undefined, fileName);
           }
         }
 
         const resultText = JSON.stringify(jsonObject, null, 2);
-        const result = {
-          text: resultText,
-          sourceText: previous?.sourceText ?? recordedSource,
-          originalSourceText: previous?.originalSourceText ?? sourceText,
-        };
-        const writeback = draft === undefined
-          ? undefined
-          : applyI18nRetryWrites(draft, result.originalSourceText, i18nSourceField, retryWrites, targetLanguages);
-        setTranslatedText(resultText);
-        setTranslationResults((prev) => ({ ...prev, combined: result }));
+        if (isDisposed()) return;
+        const originalSourceText = previous?.originalSourceText ?? sourceText;
+        const existing = new Set<I18nRetryWrite>();
+        const writeback = draft === undefined ? undefined : applyI18nRetryWrites(
+          draft, originalSourceText, i18nSourceField, [...pendingReviewWrites, ...retryWrites], targetLanguages, { existing },
+        );
         if (writeback) {
           setEditedByLang((prev) => ({ ...prev, [SINGLE_EDIT_KEY]: writeback.text }));
+          setPendingReviewWrites(writeback.conflicts);
         }
-        setPendingReviewWrites(writeback?.conflicts ?? []);
         const exportText = writeback?.text ?? resultText;
+        if (trackWrites) {
+          const generated = [...(previous?.generated ?? []), ...retryWrites.map((write) =>
+            existing.has(write) ? { ...write, keepDraft: true } : write)];
+          const combined = { text: resultText, sourceText: previous?.sourceText ?? recordedSource, originalSourceText, generated };
+          setTranslationResults((prev) => ({ ...prev, combined }));
+        }
+        if (batchFile) {
+          mergedByFile.current.set(batchFile, { text: resultText, languages: new Set(targetLanguages) });
+          if (isCancelRequested()) return;
+          if (writeback?.conflicts.length) message.warning(tTranslation("retryKeptEdits"));
+          history.enqueue(exportText);
+          await saveBatchFiles("combined", [{ name: generateFileName(fileName, "i18n", "json", true), content: exportText, mimeType: JSON_MIME }]);
+          return;
+        }
+        setTranslatedText(resultText);
         history.enqueue(exportText);
 
         if (writeback?.conflicts.length) return false;
-        if (directExport) {
-          const written = await downloadFile(exportText, buildExportArtifact("combined").fileName, JSON_MIME);
-          message.success(describeExport(t, written));
-        }
       } else {
         for (const currentTargetLang of targetLangs) {
           if (isCancelRequested()) break;
@@ -672,7 +701,7 @@ const JSONTranslator = () => {
             const root: { v: JsonValue } = { v: JSON.parse(JSON.stringify(originalJsonObject)) };
 
             const scope = JSON.stringify([translateMode, nodeKeysPath, showSimpleInput, simpleInputKey, keyMappings, selectiveStartKey, selectiveField, sourceLanguage]);
-            const previous = isScopedRetry() ? translationResults[currentTargetLang] : undefined;
+            const previous = (!batch || isCarriedFile()) && isScopedRetry() ? translationResults[currentTargetLang] : undefined;
             const editKey = multiLanguageMode ? currentTargetLang : SINGLE_EDIT_KEY;
             const draft = previous ? editedByLang[editKey] : undefined;
             const retryWrites: I18nRetryWrite[] = [];
@@ -680,10 +709,10 @@ const JSONTranslator = () => {
               if (translateMode === "allKeys") return collectJsonStringLeaves(root);
               if (translateMode === "nodeKeys") return collectNodeKeys(root, nodeKeysPath);
               if (translateMode === "keyMapping") {
-                const { nodes, skipped } = collectKeyMapping(root.v);
-                if (skipped > 0 && missingMappingTargets === 0) {
+                const { nodes, skipped, ambiguous } = collectKeyMapping(root.v);
+                if (ambiguous || skipped > 0) {
                   missingMappingTargets = skipped;
-                  markRunHadFailures();
+                  failFile();
                 }
                 return nodes.length ? nodes : null;
               }
@@ -691,8 +720,13 @@ const JSONTranslator = () => {
               return collectI18n(root.v, currentTargetLang, draft === undefined ? undefined : retryWrites);
             });
             if (!nodes) break;
+            if (batch && !nodes.length && translateMode !== "i18nMode") {
+              message.warning(fileMessage(tJson("inspectNoMatches")));
+              failFile();
+              break;
+            }
             const history = captureHistory();
-            const completedLines = await translateCollected(nodes, currentTargetLang, history.onTiming,
+            const completedLines = await translateCollected(nodes, currentTargetLang, file, history.onTiming,
               previous?.scope === scope ? previous.completedLines : undefined);
             const machineText = JSON.stringify(root.v, null, 2);
             let resultText = machineText;
@@ -708,37 +742,30 @@ const JSONTranslator = () => {
               }
               setEditedByLang((prev) => ({ ...prev, [editKey]: resultText }));
             }
-            allResults[currentTargetLang] = { text: machineText, sourceText: recordedSource, scope, completedLines };
+            if (!batch) allResults[currentTargetLang] = { text: machineText, sourceText: recordedSource, scope, completedLines };
             history.enqueue(resultText);
 
-            if (directExport) {
-              const fileName = multipleFiles[0]?.name || "translated.json";
+            if (batch) {
+              if (isCancelRequested() || isDisposed()) break;
               const downloadFileName = generateFileName(fileName, currentTargetLang, "json", multiLanguageMode);
-              if (zipActive) {
-                zipEntries.push({ language: currentTargetLang, name: downloadFileName, content: resultText });
-              } else {
-                const langLabel = sourceOptions.find((option) => option.value === currentTargetLang)?.label || currentTargetLang;
-                const written = await downloadFile(resultText, downloadFileName, JSON_MIME);
-                message.success(`${langLabel} ${describeExport(t, written)}`);
-              }
+              await saveBatchFiles(currentTargetLang, [{ name: downloadFileName, content: resultText, mimeType: JSON_MIME }]);
             }
           } catch (error: unknown) {
-            reportLangFailure(error, currentTargetLang);
+            reportLangFailure(error, currentTargetLang, undefined, fileName);
           }
         }
       }
 
+      if (batch) return;
       setTranslationResults((prev) => ({ ...prev, ...allResults }));
 
       if (!multiLanguageMode && allResults[targetLanguage]) {
         setTranslatedText(allResults[targetLanguage].text);
       }
-
-      await flushZip(isCancelRequested() || hadRunFailures());
     } catch (error: unknown) {
       console.error("Translation process error:", error);
       if (isCascadedAbort(error)) return;
-      markRunHadFailures();
+      failFile();
       if (isNetworkError(error)) {
         message.error(tTranslation("networkUnavailable"), 10);
       } else if (isAbortError(error)) {
@@ -748,23 +775,31 @@ const JSONTranslator = () => {
       }
     } finally {
       if (missingMappingTargets > 0 && !isDisposed()) {
-        message.warning(tJson("mappingMissingTargets", { count: missingMappingTargets }), 10);
+        message.warning(fileMessage(tJson("mappingMissingTargets", { count: missingMappingTargets })), 10);
       }
     }
   };
 
   const handleTranslate = async () => {
-    setPendingZip(null);
+    if (!isScopedRetry()) {
+      clearFailed();
+      mergedByFile.current = new WeakMap();
+    }
     let reviewWritebackComplete = true;
-    const ok = await runTranslation(async () => {
-      reviewWritebackComplete = (await performJson()) !== false;
-    }, sourceText);
-    if (ok && reviewWritebackComplete && !directExport) message.success(t("textProcessed"));
+    const translateFile = async (text: string, name?: string, index?: number, total?: number) => {
+      reviewWritebackComplete = (await performJson(text, name, index, total)) !== false;
+    };
+    if (batch) {
+      await runBatchTranslation(translateFile, multipleFiles, readFile, tTranslation("noFileUploaded"), zipPreferred, customFileName);
+      return;
+    }
+    const ok = await runTranslation(translateFile, sourceText);
+    if (ok && reviewWritebackComplete) message.success(t("textProcessed"));
   };
 
   const retryTranslation = () => {
-    if (activeResult?.sourceText !== sourceText) return handleTranslate();
-    if (Object.values(editedByLang).some((draft) => !isValidJsonString(draft))) {
+    if (!batch && activeResult && activeResult.sourceText !== sourceText) return handleTranslate();
+    if (!batch && Object.values(editedByLang).some((draft) => !isValidJsonString(draft))) {
       message.error(tSharedJson("invalidJson"));
       return;
     }
@@ -782,35 +817,17 @@ const JSONTranslator = () => {
     const writeback = applyI18nRetryWrites(draft, source, i18nSourceField, pendingReviewWrites, targetLanguages);
     setEditedByLang((prev) => ({ ...prev, [SINGLE_EDIT_KEY]: writeback.text }));
     setPendingReviewWrites(writeback.conflicts);
-    if (writeback.conflicts.length === 0) return exportResolvedReview(writeback.text);
   };
 
-  const retryZipExport = async () => {
-    if (!pendingZip || isRetryingZip) return;
-
-    setIsRetryingZip(true);
-    try {
-      const entries = pendingZip.entries.map(({ language, name, content }) => ({
-        name,
-        content: editedByLang[language] ?? translationResults[language]?.text ?? content,
-      }));
-      const written = await finalizeBatchZip({ ...pendingZip, entries, t, tTranslation, message });
-      if (written && !isDisposed()) setPendingZip(null);
-    } finally {
-      setIsRetryingZip(false);
-    }
-  };
-
-  const exportAllFiles = async () => {
-    if (!hasBatchResults) return handleExportFile();
-    const languageCodes = combinedResult ? ["combined"] : availableResultLangs;
-    const entries = languageCodes.map((code) => {
+  const exportAllFiles = async (retry = false) => {
+    const entries = availableResultLangs.filter((code) => !retry || failedIds.includes(code)).map((code) => {
       const { content, fileName } = buildExportArtifact(code);
-      const label = code === "combined" ? tJson("i18nMode") : sourceOptions.find((option) => option.value === code)?.label ?? code;
-      return { content, name: fileName, label };
+      const label = sourceOptions.find((option) => option.value === code)?.label ?? code;
+      return { id: code, content, name: fileName, label };
     });
-    await exportTranslationFiles({
-      entries, zip: zipMultiLanguage && translateMode !== "i18nMode", warnOnZipSize: true,
+    if (!validateExports(entries)) return;
+    await saveFiles({
+      entries, zip: zipFor(entries.length), warnOnZipSize: true,
       mimeType: JSON_MIME, sourceFileName: multipleFiles[0]?.name || "translated.json",
       hasFailures: hadRunFailures() || failedLangs.length > 0, t, tTranslation, message,
     });
@@ -832,7 +849,7 @@ const JSONTranslator = () => {
   const comparedSourceText = activeResult?.sourceText ?? "";
   const activeResultText = editedByLang[activeEditKey] ?? rawActiveResult;
   const isActiveEdited = editedByLang[activeEditKey] !== undefined && editedByLang[activeEditKey] !== rawActiveResult;
-  const isActiveJsonValid = !activeResultText || isValidJsonString(activeResultText);
+  const isActiveJsonValid = !activeResult || isValidJsonString(activeResultText);
   const canCopyNode = Boolean(activeResultText) && canStripJsonWrapper(activeResultText);
 
   const activeLangCode = activeResultLang ?? (multiLanguageMode ? targetLanguages[0] : targetLanguage);
@@ -843,8 +860,6 @@ const JSONTranslator = () => {
 
   const resultStats = useTextStats(activeResultText);
   const resultReadOnly = isTranslating || resultStats.isTooLong;
-  const showFallbackExportAll = !showResults && hasBatchResults;
-  const isRunActiveOrStopped = isTranslating || runCancelled || (progressPercent > 0 && progressPercent < 100);
 
   const handleEditRawResult = (editKey: string, nextValue: string) => {
     setEditedByLang((prev) => ({ ...prev, [editKey]: nextValue }));
@@ -868,9 +883,6 @@ const JSONTranslator = () => {
       delete next[activeEditKey];
       return next;
     });
-    if (activeEditKey === SINGLE_EDIT_KEY && hasReviewConflicts && combinedResult) {
-      return exportResolvedReview(combinedResult.text);
-    }
   };
 
   const modeCards: {
@@ -930,16 +942,17 @@ const JSONTranslator = () => {
               upload={{
                 ...upload,
                 setSourceText: (value) => {
-                  if (value !== sourceText && (pendingZip || (translateMode === "i18nMode" && multiLanguageMode))) clearResults();
+                  if (value !== sourceText && translateMode === "i18nMode" && multiLanguageMode) clearResults();
                   setSourceText(value);
                 },
               }}
+              multiFile
               stats={sourceStats}
               fileTypes={uploadFileTypes}
               textDirection="ltr"
               locked={isLocked}
               onClear={clearResults}
-              onSourceChange={clearResults}
+              onSourceChange={clearResults} onBatchChange={onBatchChange} onAddToSingle={onAddToSingle}
               extraActions={
                 !isLocked && deferredSourceText === sourceText && sourceInspection?.canFormat ? (
                   <Button
@@ -1093,79 +1106,32 @@ const JSONTranslator = () => {
               )}
             </UploadSourceCard>
 
-            {(pendingZip || !isRunActiveOrStopped) && (
+            {!isRunActiveOrStopped && (
               <div className={styles.actionFooter}>
-                <Flex gap="small" wrap>
-                  <Button
-                    type="primary"
-                    size="large"
-                    block={!showFallbackExportAll}
-                    onClick={handleTranslate}
-                    loading={isTranslating}
-                    disabled={isLocked || undefined}
-                    icon={<GlobalOutlined spin={isTranslating} aria-hidden />}
-                    className={showFallbackExportAll ? `flex-1 ${styles.translateBtn}` : styles.translateBtn}>
-                    {multiLanguageMode ? `${tTranslation("translate")} | ${joinLanguageCount(tTranslation("totalLanguages"), targetLanguages.length || 0)}` : tTranslation("translate")}
-                  </Button>
-
-                  {showFallbackExportAll && (
-                    <Button icon={<ExportOutlined aria-hidden />} onClick={exportAllFiles} size="large">
-                      {tTranslation("exportAllFile")}
-                    </Button>
-                  )}
-                </Flex>
+                <Button
+                  type="primary"
+                  size="large"
+                  block
+                  onClick={handleTranslate}
+                  loading={isTranslating}
+                  disabled={isLocked}
+                  icon={<GlobalOutlined spin={isTranslating} aria-hidden />}
+                  className={styles.translateBtn}>
+                  {multiLanguageMode ? `${tTranslation("translate")} | ${joinLanguageCount(tTranslation("totalLanguages"), targetLanguages.length || 0)}` : tTranslation("translate")}
+                </Button>
               </div>
             )}
 
-            {pendingZip ? (
-              <Alert
-                className="mt-3"
-                type="error"
-                showIcon
-                title={tJson("zipExportPending")}
-                action={
-                  <Button
-                    size="small"
-                    onClick={retryZipExport}
-                    loading={isRetryingZip}
-                    disabled={isRetryingZip || undefined}
-                    aria-label={tJson("retryZipExport")}>
-                    {tJson("retryZipExport")}
-                  </Button>
-                }
-              />
-            ) : (
-              <TranslationProgressStrip
-                cancelled={runCancelled}
-                isTranslating={isTranslating}
-                percent={progressPercent}
-                onCancel={requestCancel}
-                onResume={handleTranslate}
-                resumable={useCache}
-                onDismiss={resetProgress}
-                multiLanguageMode={multiLanguageMode}
-                targetLanguageCount={targetLanguages.length}
-                failed={hasReviewConflicts || failedCount > 0 || failedLangs.length > 0 || runHadFailures}
-                lineFailures={!hasReviewConflicts && failedCount > 0}
-                currentCount={progressInfo.current}
-                totalCount={progressInfo.total}
-                runContext={runContext}
-                currentLangLabel={
-                  runContext.targetLang && ((multiLanguageMode && targetLanguages.length > 1) || (runContext.targetCount ?? 0) > 1)
-                    ? (sourceOptions.find((option) => option.value === runContext.targetLang)?.label ?? runContext.targetLang)
-                    : undefined
-                }>
-                {isTranslating && (
-                  <LiveTranslationResults
-                    storageKey="json-translate-liveExpanded"
-                    waitingLabel={tJson("liveWaiting")}
-                    noneSucceededLabel={tJson("liveNoneSucceeded")}
-                    store={liveLinesStore}
-                    processedCount={progressInfo.current}
-                  />
-                )}
-              </TranslationProgressStrip>
-            )}
+            <TranslationRunProgress
+              tool="json-translate"
+              batch={batch}
+              languages={sourceOptions}
+              onResume={retryTranslation}
+              onRestart={handleTranslate}
+              reviewConflicts={hasReviewConflicts}
+              waitingLabel={tJson("liveWaiting")}
+              noneSucceededLabel={tJson("liveNoneSucceeded")}
+            />
           </div>
 
           {/* Right Column: Settings and Configuration */}
@@ -1492,17 +1458,7 @@ const JSONTranslator = () => {
                     />
                   </div>
 
-                  {multiLanguageMode && translateMode !== "i18nMode" && (
-                    <ToggleRow label={tTranslation("zipMultiLanguage")} tooltip={tTranslation("zipMultiLanguageTooltip")}>
-                      <Switch
-                        size="small"
-                        checked={zipMultiLanguage}
-                        onChange={setZipMultiLanguage}
-                        disabled={isLocked}
-                        aria-label={tTranslation("zipMultiLanguage")}
-                      />
-                    </ToggleRow>
-                  )}
+                  <TranslationExportOptions options={options} disabled={isLocked} />
                 </div>
               </div>
 
@@ -1525,6 +1481,7 @@ const JSONTranslator = () => {
                       <AdvancedTranslationSettings
                         disabled={isLocked}
                         customFileName={customFileName}
+                        lockedBatchTemplate={lockedBatchTemplate}
                         setCustomFileName={setCustomFileName}
                         removeChars={removeChars}
                         setRemoveChars={setRemoveChars}
@@ -1533,16 +1490,10 @@ const JSONTranslator = () => {
                         requestTimeoutSec={requestTimeoutSec}
                         setRequestTimeoutSec={setRequestTimeoutSec}
                         useCache={useCache}
-                        setUseCache={setUseCache}>
-                        <Flex vertical gap="small">
-                          <Flex component="label" className="cursor-pointer" justify="space-between" align="center">
-                            <Tooltip title={t("directExportTooltip")}>
-                              <Text>{t("directExport")}</Text>
-                            </Tooltip>
-                            <Switch size="small" checked={directExport} onChange={setDirectExport} aria-label={t("directExport")} />
-                          </Flex>
-                        </Flex>
-                      </AdvancedTranslationSettings>
+                        setUseCache={setUseCache}
+                        singleFileMode={upload.singleFileMode}
+                        setSingleFileMode={upload.setSingleFileMode}
+                      />
                     ),
                   },
                 ]}
@@ -1577,7 +1528,7 @@ const JSONTranslator = () => {
         )}
 
         {/* Unified Bottom Output Workbench */}
-        {hasVisibleResult && (
+        {!batch && hasVisibleResult && (
           <div className={styles.resultSection} ref={resultRef}>
             <section className={styles.outputCard}>
               <div className={styles.outputHeader}>
@@ -1622,18 +1573,18 @@ const JSONTranslator = () => {
                     onClick={() => copyToClipboard(stripJsonWrapper(activeResultText))}>
                     {tSharedJson("copyNode")}
                   </Button>
-                  <Button
-                    size="small"
-                    type={!pendingZip && hasBatchResults ? "default" : "primary"}
-                    icon={<DownloadOutlined aria-hidden />}
-                    onClick={handleExportFile}>
-                    {t("exportFile")}
-                  </Button>
-                  {!pendingZip && hasBatchResults && (
-                    <Button type="primary" size="small" icon={<ExportOutlined aria-hidden />} onClick={exportAllFiles}>
-                      {tTranslation("exportAllFile")}
-                    </Button>
+                  {failedIds.length > 0 && (
+                    <RetryFailedExports disabled={isLocked} onRetry={() => runExport(() => exportAllFiles(true))} />
                   )}
+                  <TranslationResultExport
+                    count={availableResultLangs.length}
+                    language={activeLangLabel}
+                    zip={zipFor(availableResultLangs.length)}
+                    disabled={isLocked}
+                    exporting={exporting}
+                    onCurrent={() => runExport(handleExportFile)}
+                    onAll={() => runExport(() => exportAllFiles())}
+                  />
                 </div>
               </div>
 

@@ -23,21 +23,22 @@ import type { JsonValue } from "@/app/types";
 export const useParseJson = ({ warnOnPrecisionLoss = true } = {}) => {
   const { message } = App.useApp();
   const tJson = useTranslations("json");
-  return (text: string): JsonValue | null => {
+  return (text: string, fileName?: string): JsonValue | null => {
+    const prefix = fileName ? `${fileName}: ` : "";
     let value: JsonValue;
     try {
       value = preprocessJson(text);
     } catch {
-      message.error(tJson("invalidJson"));
+      message.error(prefix + tJson("invalidJson"));
       return null;
     }
     // 顶层 `null` 是合法 JSON,但对六个消费方来说「没有可处理的东西」。
     // 早退可以,静默早退不行 —— 说清是「格式没问题、是没东西可处理」。
     if (value === null) {
-      message.warning(tJson("nothingToProcess"));
+      message.warning(prefix + tJson("nothingToProcess"));
       return null;
     }
-    if (warnOnPrecisionLoss && hasPrecisionLossRisk(text)) message.warning(tJson("bigIntPrecision"));
+    if (warnOnPrecisionLoss && hasPrecisionLossRisk(text)) message.warning(prefix + tJson("bigIntPrecision"));
     return value;
   };
 };
