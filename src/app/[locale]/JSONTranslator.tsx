@@ -1,6 +1,11 @@
 "use client";
 
-import React, { useDeferredValue, useMemo, useRef, useState } from "react";
+import PreviewTextArea from "@/app/components/PreviewTextArea";
+import { run as formatJson } from "@/app/[locale]/(json)/formatTask";
+import { useComputation, useComputationAction } from "@/app/hooks/useComputation";
+import { run } from "./task";
+
+import React, { useMemo, useRef, useState } from "react";
 import {
   Alert,
   App,
@@ -14,7 +19,6 @@ import {
   Segmented,
   Select,
   Space,
-  Spin,
   Tag,
   Tooltip,
   Typography,
@@ -49,7 +53,8 @@ import { useCopyToClipboard } from "@/app/hooks/useCopyToClipboard";
 import { useParseJson } from "@/app/hooks/useParseJson";
 import useFileUpload from "@/app/hooks/useFileUpload";
 import { useLocalStorage } from "@/app/hooks/useLocalStorage";
-import { useTextStats } from "@/app/hooks/useTextStats";
+import { getTextPreview } from "@/app/lib/largeTextPolicy";
+import { useDeferredTextStats, useTextStats } from "@/app/hooks/useTextStats";
 import { useExportFilename } from "@/app/hooks/useExportFilename";
 import { useRevealResult } from "@/app/hooks/useRevealResult";
 import {
@@ -63,7 +68,7 @@ import {
 } from "@/app/utils";
 import KeyMappingInput from "@/app/components/KeyMappingInput";
 import JSONFieldInput from "@/app/components/JSONFieldInput";
-import { collectJsonPaths, collectStringFieldNames, isJsonObject, preprocessJson, stripJsonWrapper } from "@/app/utils/jsonUtils";
+import { isJsonObject, stripJsonWrapper } from "@/app/utils/jsonUtils";
 import { splitTopLevelCommas } from "@/app/utils/jsonPathUtils";
 import { inspectSelectiveJson } from "./selectiveJson";
 import { inspectJsonNumbers } from "@/app/lib/translation/formats/jsonNumbers";
@@ -86,7 +91,6 @@ import { JsonPairsReview, JsonSideBySideCompare } from "./JsonResultPanels";
 import {
   applyI18nRetryWrites,
   formatSegmentsPath,
-  inspectJsonSource,
   selectNodeStrings,
   mergeReviewedJson,
   updateJsonAtSegments,
@@ -99,7 +103,6 @@ import styles from "./jsonTranslator.module.css";
 const MultiLanguageSettingsModal = dynamic(() => import("@/app/components/MultiLanguageSettingsModal"), { ssr: false });
 
 const { Text } = Typography;
-const { TextArea } = Input;
 
 const uploadFileTypes = getFileTypePresetConfig("jsonText");
 
@@ -279,8 +282,7 @@ const JSONTranslator = () => {
   const [multiLangModalOpen, setMultiLangModalOpen] = useState(false);
   const { customFileName, setCustomFileName, generateFileName } = useExportFilename("json-translate", getBatchSource);
 
-  const deferredSourceText = useDeferredValue(sourceText);
-  const sourceStats = useTextStats(sourceText);
+  const { deferredText: deferredSourceText, stats: sourceStats } = useDeferredTextStats(sourceText);
   const firstReviewConflict = pendingReviewWrites[0];
   const hasReviewConflicts = pendingReviewWrites.length > 0;
   const availableResultLangs = useMemo(
@@ -305,10 +307,9 @@ const JSONTranslator = () => {
   const applyRemoveChars = (text: string): string => applyRemoveCharsToLines([text], removeChars)[0];
 
   // ─── 实时 JSON 探针与字段候选 ──────────────────────────────────────────
-  const sourceInspection = useMemo(
-    () =>
-      batch ? null : inspectJsonSource({
-        sourceText: deferredSourceText,
+  const inspectionInput = useMemo(
+    () => ({
+        source: batch ? "" : deferredSourceText,
         translateMode,
         sourceLanguage,
         targetLangs: multiLanguageMode ? targetLanguages : [targetLanguage],
@@ -338,10 +339,8 @@ const JSONTranslator = () => {
     ],
   );
 
-  const quickPickKeys = useMemo(
-    () => (translateMode === "keyMapping" && showSimpleInput ? collectStringFieldNames(sourceText) : []),
-    [translateMode, showSimpleInput, sourceText],
-  );
+  const { data: { sourceInspection, quickPickKeys, nodeSuggestions, selectiveSuggestions }, notice } =
+    useComputation("translateJson", run, inspectionInput);
   const filteredQuickPickKeys = useMemo(() => {
     const query = quickPickFilter.trim().toLowerCase();
     if (!query) return quickPickKeys;
@@ -356,18 +355,6 @@ const JSONTranslator = () => {
     () => new Set(splitTopLevelCommas(nodeKeysPath).map((p) => p.trim()).filter(Boolean)),
     [nodeKeysPath],
   );
-  const nodeSuggestions = useMemo(
-    () => (translateMode === "nodeKeys" ? collectJsonPaths(sourceText, { stringsOnly: true, includeContainers: true }) : []),
-    [sourceText, translateMode],
-  );
-  const selectiveSuggestions = useMemo(() => {
-    if (translateMode !== "selectiveKey" || !sourceText.trim()) return null;
-    try {
-      return inspectSelectiveJson(preprocessJson(sourceText), selectiveStartKey);
-    } catch {
-      return null;
-    }
-  }, [sourceText, translateMode, selectiveStartKey]);
   const selectiveStructureHint = tJson("selectiveStructureHint", {
     allMode: tJson("allKeys"),
     fieldMode: tJson("keyMapping"),
@@ -780,7 +767,10 @@ const JSONTranslator = () => {
     }
   };
 
+  const formatInput = useMemo(() => ({ source: sourceText }), [sourceText]);
+  const { execute: executeFormat, busy: formatting, cancel: cancelFormatting } = useComputationAction("format", formatJson, formatInput);
   const handleTranslate = async () => {
+    cancelFormatting();
     if (!isScopedRetry()) {
       clearFailed();
       mergedByFile.current = new WeakMap();
@@ -835,13 +825,13 @@ const JSONTranslator = () => {
 
   const handleFormatSource = () => {
     if (deferredSourceText !== sourceText || !sourceInspection?.canFormat) return;
-    const parsed = parseJson(sourceText);
-    if (parsed === null) return;
-    const formatted = JSON.stringify(parsed, null, 2);
-    if (formatted !== sourceText) {
-      clearResults();
-      setSourceText(formatted);
-    }
+    executeFormat(({ text, error }) => {
+      if (error) message.error(tSharedJson("invalidJson"));
+      else if (text !== sourceText) {
+        clearResults();
+        setSourceText(text);
+      }
+    }, message.error);
   };
 
   const activeEditKey = activeResultLang ?? SINGLE_EDIT_KEY;
@@ -933,7 +923,7 @@ const JSONTranslator = () => {
   ];
 
   return (
-    <Spin spinning={isFileProcessing} description={t("pleaseWait")} size="large">
+    <div aria-busy={isFileProcessing || undefined}>
       <div className={styles.workspace}>
         <div className={styles.workbenchGrid}>
           {/* Left Column: Source Area, Live JSON Inspector & Run Dock */}
@@ -959,11 +949,12 @@ const JSONTranslator = () => {
                     type="text"
                     size="small"
                     icon={<FormatPainterOutlined aria-hidden />}
-                    onClick={handleFormatSource}>
+                    loading={formatting} onClick={handleFormatSource}>
                     {tSharedJson("formatJson")}
                   </Button>
                 ) : undefined
               }>
+              {notice}
               {sourceInspection && (
                 <>
                   <div className={styles.inspectionBar}>
@@ -1114,7 +1105,7 @@ const JSONTranslator = () => {
                   block
                   onClick={handleTranslate}
                   loading={isTranslating}
-                  disabled={isLocked}
+                  disabled={isLocked || isFileProcessing}
                   icon={<GlobalOutlined spin={isTranslating} aria-hidden />}
                   className={styles.translateBtn}>
                   {multiLanguageMode ? `${tTranslation("translate")} | ${joinLanguageCount(tTranslation("totalLanguages"), targetLanguages.length || 0)}` : tTranslation("translate")}
@@ -1313,7 +1304,7 @@ const JSONTranslator = () => {
                           <KeyMappingInput
                             keyMappings={keyMappings}
                             setKeyMappings={setKeyMappings}
-                            suggestions={collectStringFieldNames(sourceText)}
+                            suggestions={quickPickKeys}
                           />
                         )}
                       </div>
@@ -1617,17 +1608,16 @@ const JSONTranslator = () => {
                       availableResultLangs.map((langCode) => {
                         const langLabel = sourceOptions.find((option) => option.value === langCode)?.label || langCode;
                         const langText = editedByLang[langCode] ?? translationResults[langCode]?.text ?? "";
+                        const preview = langCode === activeResultLang ? resultStats : getTextPreview(langText);
                         return (
                           <div key={langCode} style={{ display: langCode === activeResultLang ? undefined : "none" }}>
-                            <TextArea
-                              value={langCode === activeResultLang && resultStats.isTooLong ? resultStats.displayText : langText}
-                              onChange={(e) => {
-                                if (resultReadOnly) return;
-                                handleEditRawResult(langCode, e.target.value);
-                              }}
+                            <PreviewTextArea
+                              value={langText}
+                              stats={preview}
+                              onEdit={(text) => handleEditRawResult(langCode, text)}
                               rows={12}
                               dir="ltr"
-                              readOnly={langCode === activeResultLang && resultReadOnly}
+                              readOnly={isTranslating || langCode !== activeResultLang}
                               aria-label={`${tTranslation("translationResult")} - ${langLabel}`}
                               className={styles.rawTextarea}
                             />
@@ -1635,20 +1625,17 @@ const JSONTranslator = () => {
                         );
                       })
                     ) : (
-                      <TextArea
-                        value={resultStats.isTooLong ? resultStats.displayText : activeResultText}
-                        onChange={(e) => {
-                          if (resultReadOnly) return;
-                          handleEditRawResult(SINGLE_EDIT_KEY, e.target.value);
-                        }}
+                      <PreviewTextArea
+                        value={activeResultText}
+                        stats={resultStats}
+                        onEdit={(text) => handleEditRawResult(SINGLE_EDIT_KEY, text)}
                         rows={12}
                         dir="ltr"
-                        readOnly={resultReadOnly}
+                        readOnly={isTranslating}
                         aria-label={tTranslation("translationResult")}
                         className={styles.rawTextarea}
                       />
                     )}
-                    <StatsFooter charCount={resultStats.charCount} lineCount={resultStats.lineCount} isReadOnly={resultStats.isTooLong} />
                   </>
                 )}
 
@@ -1695,7 +1682,7 @@ const JSONTranslator = () => {
           translationModel={translationModel}
         />
       )}
-    </Spin>
+    </div>
   );
 };
 

@@ -2,6 +2,8 @@
 export const loaders = {
   diff: () => import("../../components/diff/diffWorker"),
   readFile: () => import("./readFileTask"),
+  translateJson: () => import("../../[locale]/task"),
+  format: () => import("../../[locale]/(json)/formatTask"),
 };
 
 export type TaskName = keyof typeof loaders;

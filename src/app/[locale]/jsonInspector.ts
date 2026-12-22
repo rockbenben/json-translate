@@ -1,3 +1,4 @@
+import { JSON_PREVIEW_CHARS as PREVIEW_SIZE_LIMIT } from "@/app/lib/largeTextPolicy";
 import { collectJsonStringLeaves } from "@/app/lib/translation/formats/jsonStringLeaves";
 import JSON5 from "json5";
 import { JSONPath } from "jsonpath-plus";
@@ -56,7 +57,6 @@ export interface InspectJsonParams {
   placeholderMode: JsonPlaceholderMode;
 }
 
-const PREVIEW_SIZE_LIMIT = 512 * 1024;
 const PREVIEW_DEPTH_LIMIT = 64;
 const MAX_PREVIEW_ITEMS = 60;
 const MAX_NODE_CHIPS = 16;

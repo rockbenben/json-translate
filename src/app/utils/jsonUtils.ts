@@ -49,6 +49,13 @@ export const preprocessJson = (input: string): JsonValue => {
 
   // 1) 首先尝试直接解析。⚠ 判据是 `!== PARSE_FAILED`，不是 `!== null`：
   //    顶层 `null` 是合法文档，必须原样返回（见 PARSE_FAILED 的注释）。
+  // Native parsing avoids the JSON5 tokenizer for standard documents.
+  // Keep precision checks on the original source in parseJsonDocument.
+  try {
+    return JSON.parse(base) as JsonValue;
+  } catch {
+    // Continue with JSON5 and the existing fragment wrappers.
+  }
   const direct = tryParse(base);
   if (direct !== PARSE_FAILED) return direct;
 

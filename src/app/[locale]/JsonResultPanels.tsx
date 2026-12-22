@@ -1,17 +1,17 @@
 "use client";
 
+import PreviewTextArea from "@/app/components/PreviewTextArea";
 import { useMemo, useRef, useState } from "react";
 import { Button, Empty, Input, Segmented, Tag, Typography } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
 import { useTranslations } from "next-intl";
+import { textAreaSizing, getTextPreview, JSON_COMPARE_LINES as COMPARE_MAX_LINES, JSON_PREVIEW_CHARS } from "@/app/lib/largeTextPolicy";
 import { preprocessJson } from "@/app/utils/jsonUtils";
 import { extractJsonLeafPairs, type JsonSegment } from "./jsonInspector";
 import styles from "./jsonTranslator.module.css";
 
-const { TextArea } = Input;
 
 const PAIRS_PAGE_SIZE = 100;
-const COMPARE_MAX_LINES = 2000;
 
 interface JsonPairsReviewProps {
   sourceText: string;
@@ -115,18 +115,18 @@ export const JsonPairsReview = ({
                   {pair.path}
                 </span>
                 <span dir="auto" className={styles.pairsSource}>
-                  {pair.source || "—"}
+                  {getTextPreview(pair.source || "—").displayText}
                 </span>
                 <div className={styles.pairsTargetWrap}>
-                  <TextArea
+                  <PreviewTextArea
                     variant="borderless"
-                    autoSize={{ minRows: 1, maxRows: 4 }}
+                    {...textAreaSizing(pair.translated, 1, 4)}
                     value={pair.translated}
                     readOnly={readOnly}
                     dir={targetDir}
                     aria-label={pair.path}
                     className={styles.pairsTargetInput}
-                    onChange={(e) => onEditLeaf(pair.segments, e.target.value)}
+                    onEdit={(text) => onEditLeaf(pair.segments, text)}
                   />
                 </div>
               </div>
@@ -153,7 +153,7 @@ interface JsonSideBySideCompareProps {
 }
 
 const formatCompareSource = (raw: string): string => {
-  if (!raw.trim() || raw.length > 512 * 1024) return raw;
+  if (!raw.trim() || raw.length > JSON_PREVIEW_CHARS) return raw;
   try {
     return JSON.stringify(JSON.parse(raw), null, 2);
   } catch {
@@ -192,9 +192,11 @@ export const JsonSideBySideCompare = ({
   };
 
   const formattedSource = useMemo(() => formatCompareSource(sourceText), [sourceText]);
-  const sourceLines = useMemo(() => formattedSource.split(/\r?\n/), [formattedSource]);
-  const targetLines = useMemo(() => translatedText.split(/\r?\n/), [translatedText]);
-  const useLineView = sourceLines.length <= COMPARE_MAX_LINES && targetLines.length <= COMPARE_MAX_LINES;
+  const source = getTextPreview(formattedSource);
+  const target = getTextPreview(translatedText);
+  const sourceLines = useMemo(() => source.displayText.split(/\r?\n/, COMPARE_MAX_LINES + 1), [source.displayText]);
+  const targetLines = useMemo(() => target.displayText.split(/\r?\n/, COMPARE_MAX_LINES + 1), [target.displayText]);
+  const useLineView = !source.isTooLong && !target.isTooLong && sourceLines.length <= COMPARE_MAX_LINES && targetLines.length <= COMPARE_MAX_LINES;
 
   return (
     <div className={styles.compareGrid}>
@@ -217,7 +219,7 @@ export const JsonSideBySideCompare = ({
             </div>
           ) : (
             <pre dir="ltr" className={styles.compareRawPre}>
-              {formattedSource}
+              {source.displayText}
             </pre>
           )}
         </div>
@@ -245,7 +247,7 @@ export const JsonSideBySideCompare = ({
             </div>
           ) : (
             <pre dir={targetDir === "rtl" ? "auto" : "ltr"} className={styles.compareRawPre}>
-              {translatedText}
+              {target.displayText}
             </pre>
           )}
         </div>
