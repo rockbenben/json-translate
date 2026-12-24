@@ -2,7 +2,7 @@
 ⚡️ JSON Translate
 </h1>
 <p align="center">
-    <em>Localize i18n JSON into 120+ languages — values only, keys and schema untouched</em>
+    <em>Translate JSON files into 130+ languages while keeping keys and structure intact</em>
 </p>
 
 <p align="center">
@@ -14,13 +14,19 @@
   <a href="https://tools.newzone.top/en/json-translate"><img src="https://img.shields.io/badge/Live%20Demo-json--translate-blue" alt="Live Demo"></a>
 </p>
 
-Feed a locale file to a general-purpose translator and it happily translates your keys too — `"submit"` becomes `"soumettre"`, your nesting collapses, and the file no longer loads. JSON Translate walks the tree locally and sends **only the string values**; keys, hierarchy, arrays, and non-string types are never in the request to begin with.
+**JSON Translate** localizes single or multiple JSON files for next-intl, i18next, vue-i18n, react-intl, and other key-value structures. It translates string values while keeping keys and nesting intact. Choose from five modes to translate everything, target JSONPath matches or named keys, translate one field across entries, or merge languages into one JSON file.
 
-**JSON Translate** is a free, browser-based JSON localization tool for next-intl, i18next, vue-i18n, react-intl, and any other key-value structure. Five modes decide *what* gets translated — everything, a JSONPath subtree, named keys, one field across every entry, or all languages merged into one file — then connect 9 traditional translation APIs (DeepL, Google, Azure, DeepLX, Qwen-MT, TranslateGemma, MiLMMT, GTX, Edge) or 27 LLM providers and gateways and translate into 120+ languages, several at once. Everything runs locally in your browser; source content and API keys never touch a server. A [CLI](#command-line) drives the same engine headlessly when you'd rather script it.
+Use a free translation endpoint, your own translation API or an OpenAI-compatible model. No sign-in is required to use the web app; external providers may require an API key or charge for usage.
 
 👉 **Try it online**: <https://tools.newzone.top/en/json-translate>
 
 ![JSON Translate workflow demo](./public/img/json-translate-en.webp "JSON Translate workflow")
+
+## Quick Start
+
+1. Paste JSON text or upload one or more files.
+2. Choose a translation mode, source and target languages, and an engine. GTX and Edge require no API key; other engines may need setup.
+3. Click **Translate**. Review the result, then export, or enable **Auto export**. For multiple files, choose whether to save separately or download as ZIP.
 
 ## Translation Modes
 
@@ -61,6 +67,7 @@ Existing target-language fields are skipped rather than overwritten, so re-runni
 - **Schema-Preserving**: Only string values are collected and sent; keys, key order, nesting, arrays, numbers, booleans, and `null` are never part of the request.
 - **Mapped Translation**: Write results to different output keys (`name` → `name_zh`) so the source values survive alongside the translation.
 - **Preview and export** — review translations before saving by default. Turn on **Auto export** to save immediately. You can still export again from the preview.
+- **Multi-file batch** — select or drop several JSON files and reuse the same settings for the batch.
 - **Multi-language output** — switch languages to review each translation. Export all files or use the arrow to save just the current language. In i18n mode, translations share one JSON file.
 - **ZIP export** — Translation batches save files separately by default. Turn on **Download as ZIP** to package multiple outputs. A single output saves directly. Large batches can span multiple ZIP files, and oversized outputs save separately. The export folder only controls where files are saved.
 - **Retrying saves** — Use **Resume translation** to continue an interrupted translation. If only saving failed, use **Retry export** to save the pending output without translating again. Single-source runs keep the preview even with **Auto export** enabled. i18n merge produces one JSON file; an invalid draft stays available for correction.
@@ -68,40 +75,33 @@ Existing target-language fields are skipped rather than overwritten, so re-runni
 - **Precision Warnings**: Integers beyond the IEEE-754 safe range (snowflake IDs, order numbers) and integer-like keys that a JSON round-trip re-sorts are flagged before you ship the file.
 - **Glossary**: Lock brand names, SKUs, and API terms to a fixed translation — enforced in the LLM prompt and re-checked against the output, so the same term renders identically in every locale.
 - **Context-Aware Translation** (LLM only): Surrounding values sent as context for better coherence and terminology consistency.
-- **Unlimited Caching** (IndexedDB): Every translated value is cached locally with no browser-storage size limit — only changed strings cost an API call on the next run.
+- **Local translation cache** (IndexedDB): Reuse matching translated values when caching is enabled. Under **Advanced settings**, **Clear cache** displays an estimated cache size before confirmation. Clearing the cache keeps translation history and settings; browser storage limits still apply.
 - **Command Line**: `yarn cli` runs the same engine and cache from a terminal — see [Command Line](#command-line).
 - **Multi-Locale UI**: Powered by next-intl, with full UI translation across 19 languages.
-- **Private by Design**: Fully client-side — source content and API keys stay in your browser; LLM requests go directly from your browser to the API endpoint you configure.
+- **Local processing**: JSON parsing, file output, settings and caching stay in your browser. Translation requests are sent to your chosen provider, directly or via the configured API relay.
 
 ## Translation APIs
 
-Supports **9 traditional MT APIs** and **27 LLM providers and gateways**.
+Supports nine traditional translation options and dozens of LLM providers and gateways, including custom endpoints.
 
 ### Traditional APIs
 
-| API | Quality | Stability | Free Tier |
-| --- | --- | --- | --- |
-| **DeepL** | ★★★★★ | ★★★★☆ | 500K chars/month |
-| **Google Translate** | ★★★★☆ | ★★★★★ | 500K chars/month |
-| **Azure Translate** | ★★★★☆ | ★★★★★ | 2M chars/month (first 12 months) |
-| **DeepLX (Free)** | ★★★★☆ | ★★★☆☆ | Self-host or free public endpoints |
-| **Qwen-MT** | ★★★★☆ | ★★★★☆ | Alibaba DashScope quota |
-| **TranslateGemma** | ★★★★☆ | ★★★★☆ | Self-host (LM Studio / llama.cpp / etc.) |
-| **MiLMMT** | ★★★★☆ | ★★★★☆ | Self-host (LM Studio / llama.cpp / etc.) |
-| **GTX API (Free)** | ★★★☆☆ | ★★★☆☆ | Free (rate-limited) |
-| **Edge API (Free)** | ★★★★☆ | ★★★☆☆ | Free (rate-limited) |
+| Option | Services | What you need |
+| --- | --- | --- |
+| Free public endpoints | GTX, Edge | No API key; subject to availability and rate limits |
+| Hosted translation APIs | DeepL, Google Translate, Azure Translate, Qwen-MT | Service credentials and usage limits as defined by the provider |
+| Self-hosted / compatible endpoints | DeepLX, TranslateGemma, MiLMMT | Configure a compatible endpoint; DeepLX also supports public endpoints |
 
-GTX and Edge need no configuration at all — they are the zero-setup defaults, and each is the other's fallback.
 
 ### LLM Providers
 
-**DeepSeek**, **OpenAI**, **Claude**, **Gemini**, **Qwen**, **Kimi (Moonshot)**, **Doubao (Volcengine)**, **Xiaomi MiMo**, **Zhipu GLM**, **MiniMax**, **StepFun**, **Baidu ERNIE (Qianfan)**, **Mistral**, **xAI (Grok)**, **Cohere**, and **YandexGPT**.
+**DeepSeek**, **OpenAI**, **Claude**, **Gemini**, **Qwen AI Platform**, **Kimi (Moonshot)**, **Doubao (Volcengine)**, **Xiaomi MiMo**, **Zhipu GLM**, **MiniMax**, **StepFun**, **Baidu ERNIE (Qianfan)**, **Mistral**, **xAI (Grok)**, **Cohere**, and **YandexGPT**.
 
 ### Gateways
 
-**OpenRouter**, **OpenCode Zen**, **OpenCode Go**, **TokenHub (Tencent)**, **Groq**, **Cerebras**, **SiliconFlow**, **Atlas Cloud**, **Nvidia NIM**, **Azure OpenAI**, plus any **Custom (OpenAI-compatible)** endpoint (Ollama / LM Studio / vLLM / LiteLLM / Together AI / Fireworks AI etc.).
+**OpenRouter**, **Alibaba Bailian**, **TokenHub (Tencent)**, **SiliconFlow**, **OpenCode Console**, **OpenCode Go**, **Groq**, **Cerebras**, **Nvidia NIM**, **Azure OpenAI**, plus any **Custom (OpenAI-compatible)** endpoint (Ollama / LM Studio / vLLM / LiteLLM / Together AI / Fireworks AI etc.).
 
-Providers walled off from browsers by CORS can be routed through an API relay. The built-in relay works out of the box; **API Settings → Relay address** points every relayed provider at your own deployment of the relay Worker instead.
+The Volcengine Coding Plan and Alibaba Bailian Token Plan can be enabled in the provider picker. Providers restricted by browser CORS can be routed through an API relay. The built-in relay works out of the box; **API Settings → Relay address** points every relayed provider at your own deployment of the relay Worker instead.
 
 LLM modes give you:
 
@@ -112,14 +112,15 @@ LLM modes give you:
 
 ## Context-Aware Translation (LLM only)
 
-LLM modes can send surrounding values as context for each batch, improving coherence and terminology consistency across a locale file.
+Context-aware translation groups target values into batches and automatically includes nearby values as context.
 
-- **Concurrent Lines**: max values translated in parallel (default 20). Too high triggers rate limits.
-- **Context Lines**: values included per batch as context (default 50). Higher = better coherence but more tokens.
+- **Concurrent lines**: concurrent requests when context mode is off (usually 20). Lower it if rate-limited.
+- **Context mode concurrency**: concurrent batches in context mode (usually 3).
+- **Context lines**: target values per batch (usually 50); surrounding context is added automatically. Defaults vary by provider.
 
 ## FAQ
 
-**Machine translation or LLM?** Pick by value length. Short UI strings — button labels, menu items, error messages — come out fine on machine translation, and GTX / Edge cost nothing. Longer values (product descriptions, onboarding copy, help text) read markedly better on an LLM: DeepSeek is the value pick, Claude Sonnet is the most reliable on terminology.
+**Machine translation or LLM?** Pick by value length. Short UI strings — button labels, menu items, error messages — come out fine on machine translation, and GTX / Edge cost nothing. For longer values (product descriptions, onboarding copy, help text), try an LLM with context and a glossary; quality and cost depend on the model and language.
 
 **Does it work with next-intl, i18next, vue-i18n, and react-intl?** Yes — nested objects, flat-key namespaces, and arrays are all handled, because the tool works on the parsed tree rather than on a framework-specific schema. Keys are never sent to the engine.
 
@@ -129,7 +130,7 @@ LLM modes can send surrounding values as context for each batch, improving coher
 
 **Will my key order change?** Only for integer-like keys (`"1"`, `"42"`). A JSON round-trip re-sorts those ahead of string keys — that's a language-level rule, not a bug in the tool — and the UI warns you when a file contains them.
 
-**Is it private?** Yes. Parsing, translation, and caching all run client-side. API keys are stored only in local browser storage, and LLM requests go directly from your browser to your configured endpoint.
+**Where does my data go?** Parsing, settings and caching run locally in your browser. The selected string values and required credentials are sent to your configured translation service, through the relay if enabled. For offline use, configure a compatible local model or endpoint.
 
 See the [full FAQ in the docs](https://docs.newzone.top/en/guide/translation/json-translate/) for more.
 
