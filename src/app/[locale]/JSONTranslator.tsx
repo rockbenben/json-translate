@@ -685,7 +685,7 @@ const JSONTranslator = () => {
           if (isCancelRequested()) break;
           clearLiveLines();
           try {
-            const root: { v: JsonValue } = { v: JSON.parse(JSON.stringify(originalJsonObject)) };
+            const root: { v: JsonValue } = { v: structuredClone(originalJsonObject) };
 
             const scope = JSON.stringify([translateMode, nodeKeysPath, showSimpleInput, simpleInputKey, keyMappings, selectiveStartKey, selectiveField, sourceLanguage]);
             const previous = (!batch || isCarriedFile()) && isScopedRetry() ? translationResults[currentTargetLang] : undefined;
@@ -922,12 +922,14 @@ const JSONTranslator = () => {
     },
   ];
 
+  const optionsId = React.useId();
+  const optionsTitle = tTranslation("translationMode");
+
   return (
     <div aria-busy={isFileProcessing || undefined}>
-      <div className={styles.workspace}>
-        <div className={styles.workbenchGrid}>
-          {/* Left Column: Source Area, Live JSON Inspector & Run Dock */}
-          <div className={styles.paneCol}>
+      <div className="translation-workspace">
+        <div className="translation-workbench">
+          <div className="translation-source">
             <UploadSourceCard
               upload={{
                 ...upload,
@@ -1096,19 +1098,71 @@ const JSONTranslator = () => {
                 </>
               )}
             </UploadSourceCard>
+          </div>
 
+          <Card
+            className="translation-panel translation-setup"
+            title={
+              <h2 className="translation-panel-title">
+                <ControlOutlined aria-hidden />
+                <span>{t("configuration")}</span>
+              </h2>
+            }
+            extra={
+              <Space size={4}>
+                <TranslationSettingsExport disabled={isLocked} onExport={exportSettings} />
+                <Tooltip title={tTranslation("importSettingTooltip")}>
+                  <Button
+                    type="text"
+                    icon={<ImportOutlined aria-hidden />}
+                    size="small"
+                    disabled={isLocked}
+                    onClick={async () => {
+                      await importSettings();
+                    }}
+                    aria-label={tTranslation("importSettingTooltip")}
+                  />
+                </Tooltip>
+              </Space>
+            }>
+            <Form layout="vertical" className="translation-languages">
+              <LanguageSelector
+                sourceLanguage={sourceLanguage}
+                targetLanguage={targetLanguage}
+                targetLanguages={targetLanguages}
+                multiLanguageMode={multiLanguageMode}
+                handleLanguageChange={handleLanguageChange}
+                handleSwapLanguages={handleSwapLanguages}
+                setTargetLanguages={setTargetLanguages}
+                setMultiLanguageMode={setMultiLanguageMode}
+                onOpenBatchMultiLang={() => setMultiLangModalOpen(true)}
+                translationMethod={translationMethod}
+                translationModel={translationModel}
+                disabled={isLocked}
+              />
+            </Form>
+
+            <ApiStatusBlock disabled={isLocked} />
+          </Card>
+
+          <div className="translation-run">
             {!isRunActiveOrStopped && (
-              <div className={styles.actionFooter}>
+              <div className="translation-action-row">
                 <Button
                   type="primary"
                   size="large"
-                  block
                   onClick={handleTranslate}
                   loading={isTranslating}
                   disabled={isLocked || isFileProcessing}
                   icon={<GlobalOutlined spin={isTranslating} aria-hidden />}
-                  className={styles.translateBtn}>
+                  className="translation-start">
                   {multiLanguageMode ? `${tTranslation("translate")} | ${joinLanguageCount(tTranslation("totalLanguages"), targetLanguages.length || 0)}` : tTranslation("translate")}
+                </Button>
+                <Button
+                  href={`#${optionsId}`}
+                  icon={<ControlOutlined aria-hidden />}
+                  className="translation-options-jump">
+                  {optionsTitle}
                 </Button>
               </div>
             )}
@@ -1125,372 +1179,334 @@ const JSONTranslator = () => {
             />
           </div>
 
-          {/* Right Column: Settings and Configuration */}
-          <div className={styles.paneCol}>
-            <Card
-              title={t("configuration")}
-              extra={
-                <Space size={4}>
-                  <TranslationSettingsExport disabled={isLocked} onExport={exportSettings} />
-                  <Tooltip title={tTranslation("importSettingTooltip")}>
-                    <Button
-                      type="text"
-                      icon={<ImportOutlined aria-hidden />}
-                      size="small"
+          <Card
+            id={optionsId}
+            tabIndex={-1}
+            className="translation-panel translation-options"
+            title={
+              <h2 className="translation-panel-title">
+                <FileTextOutlined aria-hidden />
+                <span>{optionsTitle}</span>
+                {sourceInspection && sourceInspection.format !== "invalid" && sourceInspection.matchedCount !== null && (
+                  <span className={styles.modeCountBadge}>{sourceInspection.matchedCount}</span>
+                )}
+              </h2>
+            }>
+            <div className={styles.optionSection}>
+              {/* Visual Mode Grid */}
+              <div className={styles.modeGrid} role="radiogroup" aria-label={tTranslation("translationMode")}>
+                {modeCards.map((card) => {
+                  const active = translateMode === card.value;
+                  return (
+                    <button
+                      key={card.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
                       disabled={isLocked}
-                      onClick={async () => {
-                        await importSettings();
-                      }}
-                      aria-label={tTranslation("importSettingTooltip")}
-                    />
-                  </Tooltip>
-                </Space>
-              }>
-              <Form layout="vertical" className="w-full !mb-3">
-                <LanguageSelector
-                  sourceLanguage={sourceLanguage}
-                  targetLanguage={targetLanguage}
-                  targetLanguages={targetLanguages}
-                  multiLanguageMode={multiLanguageMode}
-                  handleLanguageChange={handleLanguageChange}
-                  handleSwapLanguages={handleSwapLanguages}
-                  setTargetLanguages={setTargetLanguages}
-                  setMultiLanguageMode={setMultiLanguageMode}
-                  onOpenBatchMultiLang={() => setMultiLangModalOpen(true)}
-                  translationMethod={translationMethod}
-                  translationModel={translationModel}
-                  disabled={isLocked}
-                />
-              </Form>
-
-              <ApiStatusBlock disabled={isLocked} />
-
-              <div className={styles.optionSection}>
-                <div className={styles.sectionHeaderRow}>
-                  <div className={styles.sectionHeading}>
-                    <FileTextOutlined aria-hidden />
-                    <span>{tTranslation("translationMode")}</span>
-                  </div>
-                  {sourceInspection && sourceInspection.format !== "invalid" && sourceInspection.matchedCount !== null && (
-                    <span className={styles.modeCountBadge}>{sourceInspection.matchedCount}</span>
-                  )}
-                </div>
-
-                {/* Visual Mode Grid */}
-                <div className={styles.modeGrid} role="radiogroup" aria-label={tTranslation("translationMode")}>
-                  {modeCards.map((card) => {
-                    const active = translateMode === card.value;
-                    return (
-                      <button
-                        key={card.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        disabled={isLocked}
-                        className={`${styles.modeCard} ${card.full ? styles.modeCardFull : ""} ${active ? styles.modeCardActive : ""}`}
-                        onClick={() => {
-                          if (card.value !== translateMode) {
-                            setTranslateMode(card.value);
-                            clearResults();
-                          }
-                        }}>
-                        <span className={styles.modeCardIcon}>{card.icon}</span>
-                        <span className={styles.modeCardBody}>
-                          <span className={styles.modeCardTitle}>{card.title}</span>
-                          <span className={styles.modeCardDesc}>{card.desc}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <ConfigProvider componentDisabled={isLocked}>
-                  <Form layout="vertical" className="w-full">
-                    {translateMode === "allKeys" && (
-                      <div className={styles.modeInnerBox}>
-                        <div className={styles.modeNotice}>
-                          <InfoCircleOutlined aria-hidden style={{ marginTop: 2, flexShrink: 0 }} />
-                          <span>{tJson("allKeysNote")}</span>
-                        </div>
-                      </div>
-                    )}
-
-                    {translateMode === "keyMapping" && (
-                      <div className={styles.modeInnerBox}>
-                        <Tooltip title={tJson("keyMappingTooltip")} placement="top">
-                          <div>
-                            <Segmented
-                              block
-                              size="small"
-                              disabled={isLocked}
-                              value={showSimpleInput ? "original" : "mapping"}
-                              onChange={(value) => setShowSimpleInput(value === "original")}
-                              options={[
-                                { label: tJson("toggleKeyOriginal"), value: "original" },
-                                { label: tJson("toggleKeyMapping"), value: "mapping" },
-                              ]}
-                            />
-                          </div>
-                        </Tooltip>
-
-                        {showSimpleInput ? (
-                          <Form.Item label={tJson("keyToTranslate")} extra={tJson("keyToTranslateExtra")} className="!mb-0">
-                            {quickPickKeys.length > 0 && (
-                              <>
-                                <div className={styles.quickPickHead}>
-                                  <span className={styles.quickPickLabel}>
-                                    <InfoCircleOutlined aria-hidden />
-                                    <span>{tJson("quickPickKeys")}</span>
-                                  </span>
-                                  {quickPickKeys.length > 1 && (
-                                    <span className={styles.quickPickActions}>
-                                      <Button
-                                        size="small"
-                                        type="text"
-                                        onClick={() => setSimpleInputKey(quickPickKeys.join(","))}>
-                                        {tSharedJson("selectAllKeys")}
-                                      </Button>
-                                      {selectedKeys.size > 0 && (
-                                        <Button size="small" type="text" onClick={() => setSimpleInputKey("")}>
-                                          {tSharedJson("clearSelectedKeys")}
-                                        </Button>
-                                      )}
-                                    </span>
-                                  )}
-                                </div>
-                                {quickPickKeys.length > 12 && (
-                                  <Input
-                                    size="small"
-                                    allowClear
-                                    className="mb-2"
-                                    value={quickPickFilter}
-                                    onChange={(e) => setQuickPickFilter(e.target.value)}
-                                    placeholder={tSharedJson("filterKeysPlaceholder")}
-                                    aria-label={tSharedJson("filterKeysPlaceholder")}
-                                  />
-                                )}
-                                <div style={{ maxHeight: 132, overflowY: "auto", overflowX: "hidden" }} className="mb-2">
-                                  <Flex wrap="wrap" gap="small" align="center">
-                                    {filteredQuickPickKeys.map((key) => {
-                                      const alreadyPicked = selectedKeys.has(key);
-                                      return (
-                                        <Button
-                                          key={key}
-                                          size="small"
-                                          type={alreadyPicked ? "primary" : "default"}
-                                          aria-pressed={alreadyPicked}
-                                          onClick={() => {
-                                            const next = new Set(selectedKeys);
-                                            if (alreadyPicked) next.delete(key);
-                                            else next.add(key);
-                                            setSimpleInputKey([...next].join(","));
-                                          }}>
-                                          {key}
-                                        </Button>
-                                      );
-                                    })}
-                                  </Flex>
-                                </div>
-                              </>
-                            )}
-                            <Input
-                              value={simpleInputKey}
-                              onChange={(e) => setSimpleInputKey(e.target.value)}
-                              placeholder={`${t("example")}: nameEn,en,verseEn`}
-                              aria-label={tJson("keyToTranslate")}
-                            />
-                          </Form.Item>
-                        ) : (
-                          <KeyMappingInput
-                            keyMappings={keyMappings}
-                            setKeyMappings={setKeyMappings}
-                            suggestions={quickPickKeys}
-                          />
-                        )}
-                      </div>
-                    )}
-
-                    {translateMode === "selectiveKey" && (
-                      <div className={styles.modeInnerBox}>
-                        <span className={styles.codePill}>
-                          {`${t("example")}: {"item1": {"title": "Hello"}}`}
-                        </span>
-                        {selectiveSuggestions && !selectiveSuggestions.supported && (
-                          <Text type="warning" role="status">
-                            {selectiveStructureHint}
-                          </Text>
-                        )}
-                        <Form.Item
-                          label={tJson("startKey")}
-                          htmlFor="json-selective-start"
-                          extra={tJson("StartKeyExtra")}
-                          validateStatus={selectiveSuggestions?.startMissing ? "warning" : undefined}
-                          help={
-                            selectiveSuggestions?.startMissing ? (
-                              <span id="json-selective-start-hint">{tJson("selectiveStartMissing", { key: selectiveStartKey })}</span>
-                            ) : undefined
-                          }
-                          className="!mb-1">
-                          <JSONFieldInput
-                            id="json-selective-start"
-                            value={selectiveStartKey}
-                            onChange={setSelectiveStartKey}
-                            suggestions={selectiveSuggestions?.starts ?? []}
-                            placeholder={`${t("example")}: fetchError`}
-                            aria-label={tJson("startKey")}
-                            aria-describedby={selectiveSuggestions?.startMissing ? "json-selective-start-hint" : undefined}
-                          />
-                        </Form.Item>
-                        <Form.Item label={tJson("fieldToTranslate")} extra={tJson("fieldToTranslateExtra")} className="!mb-0">
-                          <JSONFieldInput
-                            value={selectiveField}
-                            onChange={setSelectiveField}
-                            suggestions={selectiveSuggestions?.fields ?? []}
-                            multiple
-                            placeholder={`${t("example")}: message`}
-                            aria-label={tJson("fieldToTranslate")}
-                          />
-                        </Form.Item>
-                      </div>
-                    )}
-
-                    {translateMode === "nodeKeys" && (
-                      <div className={styles.modeInnerBox}>
-                        {sourceInspection && sourceInspection.topLevelNodePaths.length > 0 && (
-                          <div>
-                            <div className={styles.quickPickHead}>
-                              <span className={styles.quickPickLabel}>
-                                <InfoCircleOutlined aria-hidden />
-                                <span>{tJson("nodeQuickPick")}</span>
-                              </span>
-                            </div>
-                            <Flex wrap="wrap" gap="small" align="center">
-                              {sourceInspection.topLevelNodePaths.map((nodePath) => {
-                                const active = selectedNodePaths.has(nodePath);
-                                return (
-                                  <Button
-                                    key={nodePath}
-                                    size="small"
-                                    type={active ? "primary" : "default"}
-                                    aria-pressed={active}
-                                    onClick={() => {
-                                      const next = new Set(selectedNodePaths);
-                                      if (active) next.delete(nodePath);
-                                      else next.add(nodePath);
-                                      setNodeKeysPath([...next].join(","));
-                                    }}>
-                                    {nodePath}
-                                  </Button>
-                                );
-                              })}
-                            </Flex>
-                          </div>
-                        )}
-                        <Form.Item
-                          label={tJson("nodeToTranslate")}
-                          extra={`${tJson("nodeToTranslateExtra")} ${tJson("multiValueHint")}`}
-                          className="!mb-0">
-                          <JSONFieldInput
-                            value={nodeKeysPath}
-                            onChange={setNodeKeysPath}
-                            suggestions={nodeSuggestions}
-                            multiple
-                            placeholder={`${t("example")}: content,data.title`}
-                            aria-label={tJson("nodeToTranslate")}
-                          />
-                        </Form.Item>
-                      </div>
-                    )}
-
-                    {translateMode === "i18nMode" && (
-                      <div className={styles.modeInnerBox}>
-                        <div className={styles.inlineSettingRow}>
-                          <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-                            {tJson("i18nBaseField")}
-                          </Text>
-                          <Tag className="font-mono" style={{ margin: 0 }}>
-                            {i18nSourceField}
-                          </Tag>
-                        </div>
-                        <Text type="secondary" style={{ display: "block", fontSize: token.fontSizeSM }}>
-                          {tJson("i18nModeExtra")}
-                        </Text>
-                        <span className={styles.codePill}>
-                          {`${t("example")}: {"key": {"${i18nSourceField}": "text"}}`}
-                        </span>
-                      </div>
-                    )}
-                  </Form>
-                </ConfigProvider>
-
-                <div className={styles.subDivider}>
-                  <div className={styles.inlineSettingRow}>
-                    <Tooltip title={tJson("placeholderSyntaxTooltip")}>
-                      <span className={styles.inlineSettingLabel}>
-                        <span>{tJson("placeholderSyntax")}</span>
-                        <InfoCircleOutlined aria-hidden style={{ fontSize: 12, color: token.colorTextTertiary }} />
+                      className={`${styles.modeCard} ${card.full ? styles.modeCardFull : ""} ${active ? styles.modeCardActive : ""}`}
+                      onClick={() => {
+                        if (card.value !== translateMode) {
+                          setTranslateMode(card.value);
+                          clearResults();
+                        }
+                      }}>
+                      <span className={styles.modeCardIcon}>{card.icon}</span>
+                      <span className={styles.modeCardBody}>
+                        <span className={styles.modeCardTitle}>{card.title}</span>
+                        <span className={styles.modeCardDesc}>{card.desc}</span>
                       </span>
-                    </Tooltip>
-                    <Select<JsonPlaceholderMode>
-                      size="small"
-                      aria-label={tJson("placeholderSyntax")}
-                      value={activePlaceholderMode}
-                      disabled={isLocked}
-                      style={{ minWidth: 112 }}
-                      onChange={(mode) => {
-                        setPlaceholderMode(mode);
-                        clearResults();
-                      }}
-                      options={[
-                        { label: tLanguages("auto"), value: "auto" },
-                        { label: "i18next", value: "i18next" },
-                        { label: tJson("placeholderOff"), value: "off" },
-                      ]}
-                    />
-                  </div>
-
-                  <TranslationExportOptions options={options} disabled={isLocked} />
-                </div>
+                    </button>
+                  );
+                })}
               </div>
 
-              <Collapse
-                ghost
-                size="small"
-                className={styles.advancedCollapse}
-                activeKey={advancedOpen ? ["advanced"] : []}
-                onChange={(keys) => setAdvancedOpen(Array.isArray(keys) ? keys.includes("advanced") : keys === "advanced")}
-                items={[
-                  {
-                    key: "advanced",
-                    label: (
-                      <Space>
-                        <ControlOutlined aria-hidden />
-                        <Text strong>{t("advancedSettings")}</Text>
-                      </Space>
-                    ),
-                    children: (
-                      <AdvancedTranslationSettings
-                        disabled={isLocked}
-                        customFileName={customFileName}
-                        lockedBatchTemplate={lockedBatchTemplate}
-                        setCustomFileName={setCustomFileName}
-                        removeChars={removeChars}
-                        setRemoveChars={setRemoveChars}
-                        retryCount={retryCount}
-                        setRetryCount={setRetryCount}
-                        requestTimeoutSec={requestTimeoutSec}
-                        setRequestTimeoutSec={setRequestTimeoutSec}
-                        useCache={useCache}
-                        setUseCache={setUseCache}
-                        singleFileMode={upload.singleFileMode}
-                        setSingleFileMode={upload.setSingleFileMode}
-                      />
-                    ),
-                  },
-                ]}
-              />
-            </Card>
-          </div>
+              <ConfigProvider componentDisabled={isLocked}>
+                <Form layout="vertical" className="w-full">
+                  {translateMode === "allKeys" && (
+                    <div className={styles.modeInnerBox}>
+                      <div className={styles.modeNotice}>
+                        <InfoCircleOutlined aria-hidden style={{ marginTop: 2, flexShrink: 0 }} />
+                        <span>{tJson("allKeysNote")}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {translateMode === "keyMapping" && (
+                    <div className={styles.modeInnerBox}>
+                      <Tooltip title={tJson("keyMappingTooltip")} placement="top">
+                        <div>
+                          <Segmented
+                            block
+                            size="small"
+                            disabled={isLocked}
+                            value={showSimpleInput ? "original" : "mapping"}
+                            onChange={(value) => setShowSimpleInput(value === "original")}
+                            options={[
+                              { label: tJson("toggleKeyOriginal"), value: "original" },
+                              { label: tJson("toggleKeyMapping"), value: "mapping" },
+                            ]}
+                          />
+                        </div>
+                      </Tooltip>
+
+                      {showSimpleInput ? (
+                        <Form.Item label={tJson("keyToTranslate")} extra={tJson("keyToTranslateExtra")} className="!mb-0">
+                          {quickPickKeys.length > 0 && (
+                            <>
+                              <div className={styles.quickPickHead}>
+                                <span className={styles.quickPickLabel}>
+                                  <InfoCircleOutlined aria-hidden />
+                                  <span>{tJson("quickPickKeys")}</span>
+                                </span>
+                                {quickPickKeys.length > 1 && (
+                                  <span className={styles.quickPickActions}>
+                                    <Button
+                                      size="small"
+                                      type="text"
+                                      onClick={() => setSimpleInputKey(quickPickKeys.join(","))}>
+                                      {tSharedJson("selectAllKeys")}
+                                    </Button>
+                                    {selectedKeys.size > 0 && (
+                                      <Button size="small" type="text" onClick={() => setSimpleInputKey("")}>
+                                        {tSharedJson("clearSelectedKeys")}
+                                      </Button>
+                                    )}
+                                  </span>
+                                )}
+                              </div>
+                              {quickPickKeys.length > 12 && (
+                                <Input
+                                  size="small"
+                                  allowClear
+                                  className="mb-2"
+                                  value={quickPickFilter}
+                                  onChange={(e) => setQuickPickFilter(e.target.value)}
+                                  placeholder={tSharedJson("filterKeysPlaceholder")}
+                                  aria-label={tSharedJson("filterKeysPlaceholder")}
+                                />
+                              )}
+                              <div style={{ maxHeight: 132, overflowY: "auto", overflowX: "hidden" }} className="mb-2">
+                                <Flex wrap="wrap" gap="small" align="center">
+                                  {filteredQuickPickKeys.map((key) => {
+                                    const alreadyPicked = selectedKeys.has(key);
+                                    return (
+                                      <Button
+                                        key={key}
+                                        size="small"
+                                        type={alreadyPicked ? "primary" : "default"}
+                                        aria-pressed={alreadyPicked}
+                                        onClick={() => {
+                                          const next = new Set(selectedKeys);
+                                          if (alreadyPicked) next.delete(key);
+                                          else next.add(key);
+                                          setSimpleInputKey([...next].join(","));
+                                        }}>
+                                        {key}
+                                      </Button>
+                                    );
+                                  })}
+                                </Flex>
+                              </div>
+                            </>
+                          )}
+                          <Input
+                            value={simpleInputKey}
+                            onChange={(e) => setSimpleInputKey(e.target.value)}
+                            placeholder={`${t("example")}: nameEn,en,verseEn`}
+                            aria-label={tJson("keyToTranslate")}
+                          />
+                        </Form.Item>
+                      ) : (
+                        <KeyMappingInput
+                          keyMappings={keyMappings}
+                          setKeyMappings={setKeyMappings}
+                          suggestions={quickPickKeys}
+                        />
+                      )}
+                    </div>
+                  )}
+
+                  {translateMode === "selectiveKey" && (
+                    <div className={styles.modeInnerBox}>
+                      <span className={styles.codePill}>
+                        {`${t("example")}: {"item1": {"title": "Hello"}}`}
+                      </span>
+                      {selectiveSuggestions && !selectiveSuggestions.supported && (
+                        <Text type="warning" role="status">
+                          {selectiveStructureHint}
+                        </Text>
+                      )}
+                      <Form.Item
+                        label={tJson("startKey")}
+                        htmlFor="json-selective-start"
+                        extra={tJson("StartKeyExtra")}
+                        validateStatus={selectiveSuggestions?.startMissing ? "warning" : undefined}
+                        help={
+                          selectiveSuggestions?.startMissing ? (
+                            <span id="json-selective-start-hint">{tJson("selectiveStartMissing", { key: selectiveStartKey })}</span>
+                          ) : undefined
+                        }
+                        className="!mb-1">
+                        <JSONFieldInput
+                          id="json-selective-start"
+                          value={selectiveStartKey}
+                          onChange={setSelectiveStartKey}
+                          suggestions={selectiveSuggestions?.starts ?? []}
+                          placeholder={`${t("example")}: fetchError`}
+                          aria-label={tJson("startKey")}
+                          aria-describedby={selectiveSuggestions?.startMissing ? "json-selective-start-hint" : undefined}
+                        />
+                      </Form.Item>
+                      <Form.Item label={tJson("fieldToTranslate")} extra={tJson("fieldToTranslateExtra")} className="!mb-0">
+                        <JSONFieldInput
+                          value={selectiveField}
+                          onChange={setSelectiveField}
+                          suggestions={selectiveSuggestions?.fields ?? []}
+                          multiple
+                          placeholder={`${t("example")}: message`}
+                          aria-label={tJson("fieldToTranslate")}
+                        />
+                      </Form.Item>
+                    </div>
+                  )}
+
+                  {translateMode === "nodeKeys" && (
+                    <div className={styles.modeInnerBox}>
+                      {sourceInspection && sourceInspection.topLevelNodePaths.length > 0 && (
+                        <div>
+                          <div className={styles.quickPickHead}>
+                            <span className={styles.quickPickLabel}>
+                              <InfoCircleOutlined aria-hidden />
+                              <span>{tJson("nodeQuickPick")}</span>
+                            </span>
+                          </div>
+                          <Flex wrap="wrap" gap="small" align="center">
+                            {sourceInspection.topLevelNodePaths.map((nodePath) => {
+                              const active = selectedNodePaths.has(nodePath);
+                              return (
+                                <Button
+                                  key={nodePath}
+                                  size="small"
+                                  type={active ? "primary" : "default"}
+                                  aria-pressed={active}
+                                  onClick={() => {
+                                    const next = new Set(selectedNodePaths);
+                                    if (active) next.delete(nodePath);
+                                    else next.add(nodePath);
+                                    setNodeKeysPath([...next].join(","));
+                                  }}>
+                                  {nodePath}
+                                </Button>
+                              );
+                            })}
+                          </Flex>
+                        </div>
+                      )}
+                      <Form.Item
+                        label={tJson("nodeToTranslate")}
+                        extra={`${tJson("nodeToTranslateExtra")} ${tJson("multiValueHint")}`}
+                        className="!mb-0">
+                        <JSONFieldInput
+                          value={nodeKeysPath}
+                          onChange={setNodeKeysPath}
+                          suggestions={nodeSuggestions}
+                          multiple
+                          placeholder={`${t("example")}: content,data.title`}
+                          aria-label={tJson("nodeToTranslate")}
+                        />
+                      </Form.Item>
+                    </div>
+                  )}
+
+                  {translateMode === "i18nMode" && (
+                    <div className={styles.modeInnerBox}>
+                      <div className={styles.inlineSettingRow}>
+                        <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
+                          {tJson("i18nBaseField")}
+                        </Text>
+                        <Tag className="font-mono" style={{ margin: 0 }}>
+                          {i18nSourceField}
+                        </Tag>
+                      </div>
+                      <Text type="secondary" style={{ display: "block", fontSize: token.fontSizeSM }}>
+                        {tJson("i18nModeExtra")}
+                      </Text>
+                      <span className={styles.codePill}>
+                        {`${t("example")}: {"key": {"${i18nSourceField}": "text"}}`}
+                      </span>
+                    </div>
+                  )}
+                </Form>
+              </ConfigProvider>
+
+              <div className={styles.subDivider}>
+                <div className={styles.inlineSettingRow}>
+                  <Tooltip title={tJson("placeholderSyntaxTooltip")}>
+                    <span className={styles.inlineSettingLabel}>
+                      <span>{tJson("placeholderSyntax")}</span>
+                      <InfoCircleOutlined aria-hidden style={{ fontSize: 12, color: token.colorTextTertiary }} />
+                    </span>
+                  </Tooltip>
+                  <Select<JsonPlaceholderMode>
+                    size="small"
+                    aria-label={tJson("placeholderSyntax")}
+                    value={activePlaceholderMode}
+                    disabled={isLocked}
+                    style={{ minWidth: 112 }}
+                    onChange={(mode) => {
+                      setPlaceholderMode(mode);
+                      clearResults();
+                    }}
+                    options={[
+                      { label: tLanguages("auto"), value: "auto" },
+                      { label: "i18next", value: "i18next" },
+                      { label: tJson("placeholderOff"), value: "off" },
+                    ]}
+                  />
+                </div>
+
+                <TranslationExportOptions options={options} disabled={isLocked} />
+              </div>
+            </div>
+
+            <Collapse
+              ghost
+              size="small"
+              className={styles.advancedCollapse}
+              activeKey={advancedOpen ? ["advanced"] : []}
+              onChange={(keys) => setAdvancedOpen(Array.isArray(keys) ? keys.includes("advanced") : keys === "advanced")}
+              items={[
+                {
+                  key: "advanced",
+                  label: (
+                    <Space>
+                      <ControlOutlined aria-hidden style={{ color: "var(--text-secondary)" }} />
+                      <Text strong>{t("advancedSettings")}</Text>
+                    </Space>
+                  ),
+                  children: (
+                    <AdvancedTranslationSettings
+                      disabled={isLocked}
+                      customFileName={customFileName}
+                      lockedBatchTemplate={lockedBatchTemplate}
+                      setCustomFileName={setCustomFileName}
+                      removeChars={removeChars}
+                      setRemoveChars={setRemoveChars}
+                      retryCount={retryCount}
+                      setRetryCount={setRetryCount}
+                      requestTimeoutSec={requestTimeoutSec}
+                      setRequestTimeoutSec={setRequestTimeoutSec}
+                      useCache={useCache}
+                      setUseCache={setUseCache}
+                      singleFileMode={upload.singleFileMode}
+                      setSingleFileMode={upload.setSingleFileMode}
+                    />
+                  ),
+                },
+              ]}
+            />
+          </Card>
         </div>
 
         {/* Partial-failure panel: auto-retried once, still-failed lines kept originals */}
@@ -1554,10 +1570,11 @@ const JSONTranslator = () => {
                       {tJson("resetEdits")}
                     </Button>
                   )}
-                  <Button size="small" icon={<CopyOutlined aria-hidden />} onClick={() => copyToClipboard(activeResultText)}>
+                  <Button type="text" size="small" icon={<CopyOutlined aria-hidden />} onClick={() => copyToClipboard(activeResultText)}>
                     {t("copy")}
                   </Button>
                   <Button
+                    type="text"
                     size="small"
                     disabled={!canCopyNode}
                     icon={<CopyOutlined aria-hidden />}
