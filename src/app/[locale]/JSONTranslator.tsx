@@ -149,6 +149,7 @@ const JSONTranslator = () => {
     exportSettings,
     importSettings,
     translationMethod,
+    modelPending,
     getSelectedConfig,
     sourceLanguage,
     targetLanguage,
@@ -1153,7 +1154,7 @@ const JSONTranslator = () => {
                   size="large"
                   onClick={handleTranslate}
                   loading={isTranslating}
-                  disabled={isLocked || isFileProcessing}
+                  disabled={isLocked || isFileProcessing || modelPending}
                   icon={<GlobalOutlined spin={isTranslating} aria-hidden />}
                   className="translation-start">
                   {multiLanguageMode ? `${tTranslation("translate")} | ${joinLanguageCount(tTranslation("totalLanguages"), targetLanguages.length || 0)}` : tTranslation("translate")}

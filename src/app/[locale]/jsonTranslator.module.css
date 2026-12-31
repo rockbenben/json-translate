@@ -595,8 +595,14 @@
 }
 
 .pairsTargetWrap:focus-within {
-  border-color: var(--accent-border);
+  border-color: var(--accent);
   background: var(--bg-surface);
+}
+
+.pairsTargetWrap :global(.ant-input-borderless:focus-visible),
+.pairsTargetWrap :global(.ant-input-borderless:focus-within) {
+  outline: none;
+  box-shadow: none;
 }
 
 .pairsTargetInput {
